@@ -1,0 +1,40 @@
+﻿<Project>
+
+    <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+    <PropertyGroup>
+        <OutputType>library</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <EnableDefaultCompileItems Condition="'$(BuildPerFile)' == 'true'">false</EnableDefaultCompileItems>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(BuildPerFile)' == 'true'">
+        <Compile Include="$(SourceFile)" />
+    </ItemGroup>
+
+    <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+    <PropertyGroup Condition="'$(BuildPerFile)' != 'true'">
+        <BuildDependsOn>BuildIndividualLibraries</BuildDependsOn>
+        <CleanDependsOn>CleanIndividualLibraries;$(CleanDependsOn)</CleanDependsOn>
+    </PropertyGroup>
+
+    <Target Name="BuildIndividualLibraries">
+        <Message Condition="'@(Compile)' == ''" Importance="high"
+                 Text="No C# source files found. Add .cs files to DLL_Extensions to build individual DLLs." />
+        <MSBuild Projects="$(MSBuildProjectFullPath)"
+                 Targets="Build"
+                 Condition="'@(Compile)' != ''"
+                 Properties="BuildPerFile=true;SourceFile=%(Compile.FullPath);AssemblyName=%(Compile.Filename);BaseIntermediateOutputPath=$(MSBuildProjectDirectory)/obj/per-file/%(Compile.RecursiveDir)%(Compile.Filename)/;MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath);OutputPath=$(OutputPath)%(Compile.RecursiveDir);AppendTargetFrameworkToOutputPath=false" />
+    </Target>
+
+    <Target Name="CleanIndividualLibraries">
+        <MSBuild Projects="$(MSBuildProjectFullPath)"
+                 Targets="Clean"
+                 Condition="'@(Compile)' != ''"
+                 Properties="BuildPerFile=true;SourceFile=%(Compile.FullPath);AssemblyName=%(Compile.Filename);BaseIntermediateOutputPath=$(MSBuildProjectDirectory)/obj/per-file/%(Compile.RecursiveDir)%(Compile.Filename)/;MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath);OutputPath=$(OutputPath)%(Compile.RecursiveDir);AppendTargetFrameworkToOutputPath=false" />
+    </Target>
+
+</Project>
