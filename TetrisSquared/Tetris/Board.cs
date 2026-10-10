@@ -1,6 +1,6 @@
 namespace TetrisSquared.Tetris;
 
-public class Board: Tetramino, Drawable
+public class Board: Tetramino, IDrawable
 {
     
 }

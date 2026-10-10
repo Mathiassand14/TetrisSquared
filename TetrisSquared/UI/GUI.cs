@@ -1,6 +1,6 @@
 namespace TetrisSquared.UI;
 
-public class GUI:Screen
+public class GUI:UI
 {
     
 }

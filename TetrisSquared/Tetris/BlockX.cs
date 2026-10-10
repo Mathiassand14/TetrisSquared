@@ -1,6 +1,6 @@
 namespace TetrisSquared.Tetris;
 
-public class BlockX: Drawable
+public class BlockX: IDrawable
 {
     
 }
