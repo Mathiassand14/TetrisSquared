@@ -1,6 +1,7 @@
 namespace TetrisSquared.Pickers.Handlers;
 
-using System;
+using System.Reflection;
+using System.Diagnostics;
 using static TetrisSquared.Pickers.Handlers.Finder;
 static class Picker
 {
@@ -41,5 +42,15 @@ static class Picker
         }
 
         return availableTypes[index];
+    }
+    public static T? LoadStaticValue<T>(Type target, String fieldName) where T : class
+    {
+        FieldInfo? field = target.GetField(fieldName);
+        if (field == null)
+        {
+            Debug.WriteLine($"{fieldName}: missing");
+            return null;
+        }
+        return (T?)field.GetValue(null);
     }
 }
