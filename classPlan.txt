@@ -1,0 +1,15 @@
+tertramino -> abstract
+drawable -> interface
+piece_X -> abstract class : drawable, tetramino (dll's extend it)
+block_X -> abstract class : drawable (dll's extend it)
+board -> class : tetramino, drawable
+picker -> abstract
+piecePicker -> static
+blockPicker -> static
+
+screen -> abstract (thread for in and out with mutex)
+TUI -> class : screen
+GUI -> class : screen
+
+actionBuffer -> class
+action -> enum
