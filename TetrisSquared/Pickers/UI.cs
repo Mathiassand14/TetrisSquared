@@ -1,9 +1,10 @@
-namespace TetrisSquared.Tetris.Pickers;
-using static TetrisSquared.Tetris.Pickers.Handlers.Picker;
+namespace TetrisSquared.Pickers;
+using TetrisSquared.UI;
+using static TetrisSquared.Pickers.Handlers.Picker;
 
-static class Piece
+static class UI
 {
-    private static readonly Type targetType = typeof(PieceX);
+    private static readonly Type targetType = typeof(UIX);
     private static Type[]? availableTypes;
     public static void Init(string? path = null, bool replaceTypes = false, bool appendTypes = false)
     {

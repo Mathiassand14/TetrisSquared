@@ -1,7 +1,7 @@
-namespace TetrisSquared.Tetris.Pickers.Handlers;
+namespace TetrisSquared.Pickers.Handlers;
 
 using System;
-using static TetrisSquared.Tetris.Pickers.Handlers.Finder;
+using static TetrisSquared.Pickers.Handlers.Finder;
 static class Picker
 {
     public static bool Update(Type target, ref Type[]? availableTypes, bool restart, bool appendTypes = false, string? path = null)
