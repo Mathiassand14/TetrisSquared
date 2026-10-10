@@ -1,4 +1,4 @@
-namespace TetrisSquared.Tetris.Pickers.Handlers;
+namespace TetrisSquared.Pickers.Handlers;
 
 using System;
 using System.Collections.Generic;

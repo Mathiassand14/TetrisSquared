@@ -1,5 +1,6 @@
-namespace TetrisSquared.Tetris.Pickers;
-using static TetrisSquared.Tetris.Pickers.Handlers.Picker;
+namespace TetrisSquared.Pickers;
+using TetrisSquared.Tetris;
+using static TetrisSquared.Pickers.Handlers.Picker;
 
 static class Block
 {
