@@ -8,7 +8,7 @@ namespace TetrisSquared.Tetris;
 
 public abstract class Tetramino : ITetramino
 {
-    private Dictionary<Rotation, IBlock[,]> _blocks;
+    private readonly Dictionary<Rotation, IBlock[,]> _blocks;
     private Rotation _rotation;
 
 
@@ -31,7 +31,7 @@ public abstract class Tetramino : ITetramino
     public Rotation Rotation
     {
         get => _rotation;
-        private set=> _rotation = (Rotation)(((int)value % 4 + 4) % 4);
+        internal set=> _rotation = (Rotation)(((int)value % 4 + 4) % 4);
     }
 
     internal void Rotate(RotationDirection direction) => Rotation += (int)direction;

@@ -8,6 +8,7 @@ public sealed class Actions
     public event Action? Up;
     public event Action? Rotate;
     public event Action? Drop;
+    public event Action? PlaceHere;
     public event Action? Hold;
     public event Action? Pause;
     public event Action? Quit;
@@ -23,4 +24,6 @@ public sealed class Actions
     public void TriggerPause() => Pause?.Invoke();
     public void TriggerQuit() => Quit?.Invoke();
     public void TriggerSave() => Save?.Invoke();
+
+    private void TriggerPlaceHere() => PlaceHere?.Invoke();
 }

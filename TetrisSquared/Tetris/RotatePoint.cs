@@ -14,6 +14,11 @@ public struct RotatePoint
         Position = point;
     }
 
+    public RotatePoint(Vector2i point)
+    {
+        Position = (point.X, point.Y);
+    }
+
     public readonly float X => _point.X / 2f;
 
     public readonly float Y => _point.Y / 2f;
@@ -29,8 +34,14 @@ public struct RotatePoint
             _point.Y = (Int16)(value.y * 2);
         }
     }
+    
 
     public readonly bool OnBlock => X % 1 != 0.5;
+
+    public static RotatePoint operator * (RotatePoint rotatePoint, UInt16 scalar)
+    {
+        return new RotatePoint(rotatePoint._point *  scalar);
+    }
 
     private static void CheckValues(float x, float y)
     {
