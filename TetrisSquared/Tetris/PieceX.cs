@@ -1,6 +1,13 @@
 namespace TetrisSquared.Tetris;
 
-public class PieceX : Tetramino, IDrawable
+
+
+public abstract class PieceX : Tetramino
 {
-    
+    protected PieceX(IBlock[,] shape, RotatePoint rotationPoint)
+        : base(shape, rotationPoint)
+    {
+    }
+
+
 }

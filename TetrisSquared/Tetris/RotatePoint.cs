@@ -1,0 +1,50 @@
+namespace TetrisSquared.Tetris;
+
+public struct RotatePoint
+{
+    private Vector2i _point;
+
+    public RotatePoint(float x, float y)
+    {
+        Position = (X, Y);
+    }
+
+    public RotatePoint((float x, float y) point) 
+    {
+        Position = point;
+    }
+
+    public readonly float X => _point.X / 2f;
+
+    public readonly float Y => _point.Y / 2f;
+
+    public (float x, float y) Position
+    {
+        get => (X, Y);
+
+        set
+        {
+            CheckValues(value.x, value.y);
+            _point.X = (Int16)(value.x * 2);
+            _point.Y = (Int16)(value.y * 2);
+        }
+    }
+
+    public readonly bool OnBlock => X % 1 != 0.5;
+
+    private static void CheckValues(float x, float y)
+    {
+        CheckValue(x, nameof(x));
+        CheckValue(y, nameof(y));
+
+        bool sameType = Math.Abs((int)(x * 2) % 2) == Math.Abs((int)(y * 2) % 2);
+        if (!sameType)
+            throw new ArgumentException("x and y must both be whole numbers or both be halves (e.g. 1 and 3, or 1.5 and 2.5).");
+    }
+
+    private static void CheckValue(float value, string parameterName)
+    {
+        if (value % 0.5f != 0f)
+            throw new ArgumentOutOfRangeException(parameterName, value, "Value must be a multiple of 0.5.");
+    }
+}
