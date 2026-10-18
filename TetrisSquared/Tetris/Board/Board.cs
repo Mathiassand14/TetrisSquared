@@ -12,21 +12,21 @@ public sealed partial class Board
     private readonly Dictionary<Rotation, IBlock?[,]> _blocks;
     private readonly Board?[] _nextPieces;
     private readonly Board? _hold;
-    private readonly Piece[] _posiblePieces;
+    private readonly IPiece[] _posiblePieces;
 
     private Rotation _rotation;
     private Board? _heldPiece;
     private Vector2u _piecePosition;
 
     public Board(
-        Piece[] posiblePieces,
-        Piece piece,
+        IPiece[] posiblePieces,
+        IPiece piece,
         ushort level,
         IBlock emptyBlock,
         IBlock oobBlock,
         ushort nextPiecesCount)
     {
-        Piece resizedPiece = ResizePiece(piece, level, emptyBlock, oobBlock);
+        var resizedPiece = ResizePiece(piece, level, emptyBlock, oobBlock);
 
         _posiblePieces = posiblePieces;
         _emptyBlock = emptyBlock;

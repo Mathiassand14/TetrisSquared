@@ -6,4 +6,5 @@ class Program
     {
         Console.WriteLine("Hello, World! original");
     }
+    Board test = new()
 }

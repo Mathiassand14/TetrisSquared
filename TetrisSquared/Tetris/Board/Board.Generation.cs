@@ -4,8 +4,8 @@ namespace TetrisSquared.Tetris;
 
 public sealed partial class Board
 {
-    private static Piece ResizePiece(
-        Piece piece,
+    private static (IBlock?[,] Blocks, string Name, RotatePoint RotatePoint) ResizePiece(
+        IPiece piece,
         ushort level,
         IBlock emptyBlock,
         IBlock oobBlock)
@@ -22,7 +22,7 @@ public sealed partial class Board
 
         ushort multiplier = ResizeMultiplier(level);
 
-        return new Piece(
+        return (
             ResizeBoard(piece.Blocks, multiplier, emptyBlock, oobBlock),
             piece.Name,
             ResizeRotatePoint(piece.RotatePoint, multiplier));

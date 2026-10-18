@@ -9,16 +9,35 @@ public sealed partial class Board
         
     private Render GetRender
     {
-        get
-        {
-            return new Render(
+        get =>
+            new(
                 new ReadOnlyMemory2D<IBlock?>(Blocks),
                 Level,
                 _heldPiece?.CompactBlocks,
                 _nextPieces.Select(piece => piece?.CompactBlocks).ToArray()
             );
+    }
+
+    private IBlock?[,] GetCompactBoard
+    {
+        get
+        {
+            ReadOnlySpan2D<IBlock?> compacted = CompactBlocks.Span;
+            ushort largestPiece = LargestPiece;
+            
+            Span2D<IBlock?> destination = new IBlock?[compacted.Height, compacted.Width + largestPiece];
+            destination[..,..largestPiece].Fill(_oobBlock);
+            compacted.CopyTo(destination[.., largestPiece..]);
+            return destination.ToArray();
         }
     }
+
+    private ushort LargestPiece =>
+        (ushort)_posiblePieces.SelectMany(x => new[]
+        {
+            x.Blocks.GetLength(0),
+            x.Blocks.GetLength(1)
+        }).Max();
 
     private ReadOnlyMemory2D<IBlock?> CompactBlocks
     {
@@ -80,11 +99,15 @@ public sealed partial class Board
                 return block is not null &&
                        (Level != 0 || block.Type != BlockType.Empty);
             });
+        
     }
 }
+
+
 
 internal enum Axis
 {
     X = 1,
     Y = 0
 }
+
