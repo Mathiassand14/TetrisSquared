@@ -10,6 +10,4 @@ public enum BlockType
     // OOB is Blocks that are required to get the pieces to Empty Blocks they are thus drawn but placing on them will result in ending that round.
     OOB = 2,
     
-    // BOA is Blocks that are not drawn 
-    BOA = 3,
 }

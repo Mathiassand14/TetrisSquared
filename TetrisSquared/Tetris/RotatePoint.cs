@@ -30,15 +30,15 @@ public struct RotatePoint
         set
         {
             CheckValues(value.x, value.y);
-            _point.X = (Int16)(value.x * 2);
-            _point.Y = (Int16)(value.y * 2);
+            _point.X = (short)(value.x * 2);
+            _point.Y = (short)(value.y * 2);
         }
     }
     
 
     public readonly bool OnBlock => X % 1 != 0.5;
 
-    public static RotatePoint operator * (RotatePoint rotatePoint, UInt16 scalar)
+    public static RotatePoint operator * (RotatePoint rotatePoint, ushort scalar)
     {
         return new RotatePoint(rotatePoint._point *  scalar);
     }

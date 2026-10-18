@@ -1,6 +1,6 @@
 namespace TetrisSquared.Tetris;
 
-public enum Rotation
+internal enum Rotation
 {
     Deg0 = 0,
     Deg90 = 1,
@@ -8,7 +8,7 @@ public enum Rotation
     Deg270 = 3,
 }
 
-public enum RotationDirection
+internal enum RotationDirection
 {
     Clockwise = 1,
     CounterClockwise = -1,

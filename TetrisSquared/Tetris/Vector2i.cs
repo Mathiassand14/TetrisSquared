@@ -5,7 +5,7 @@ namespace TetrisSquared.Tetris;
 [StructLayout(LayoutKind.Explicit, Size = 4)]
 public record struct Vector2i
 {
-    public Vector2i(Int16 x, Int16 y)
+    public Vector2i(short x, short y)
     {
         X = x;
         Y = y;
@@ -13,8 +13,8 @@ public record struct Vector2i
 
     public Vector2i(int x, int y)
     {
-        X = checked((Int16)x);
-        Y = checked((Int16)y);
+        X = checked((short)x);
+        Y = checked((short)y);
     }
     
     public Vector2i(UInt32 xy)
@@ -35,90 +35,90 @@ public record struct Vector2i
     #region Addition (+)
 
     public static Vector2i operator +(Vector2i left, Vector2i right) =>
-        new(checked((Int16)(left.X + right.X)), checked((Int16)(left.Y + right.Y)));
+        new(checked((short)(left.X + right.X)), checked((short)(left.Y + right.Y)));
 
     public static Vector2i operator +(Vector2i left, Vector2u right) =>
-        new(checked((Int16)(left.X + right.X)), checked((Int16)(left.Y + right.Y)));
+        new(checked((short)(left.X + right.X)), checked((short)(left.Y + right.Y)));
 
     public static Vector2i operator +(Vector2u left, Vector2i right) => right + left;
 
-    public static Vector2i operator +(Vector2i vector, Int16 scalar) =>
-        new(checked((Int16)(vector.X + scalar)), checked((Int16)(vector.Y + scalar)));
+    public static Vector2i operator +(Vector2i vector, short scalar) =>
+        new(checked((short)(vector.X + scalar)), checked((short)(vector.Y + scalar)));
 
-    public static Vector2i operator +(Int16 scalar, Vector2i vector) => vector + scalar;
+    public static Vector2i operator +(short scalar, Vector2i vector) => vector + scalar;
 
-    public static Vector2i operator +(Vector2i vector, UInt16 scalar) =>
-        new(checked((Int16)(vector.X + scalar)), checked((Int16)(vector.Y + scalar)));
+    public static Vector2i operator +(Vector2i vector, ushort scalar) =>
+        new(checked((short)(vector.X + scalar)), checked((short)(vector.Y + scalar)));
 
-    public static Vector2i operator +(UInt16 scalar, Vector2i vector) => vector + scalar;
+    public static Vector2i operator +(ushort scalar, Vector2i vector) => vector + scalar;
 
     #endregion
 
     #region Subtraction (-)
 
     public static Vector2i operator -(Vector2i left, Vector2i right) =>
-        new(checked((Int16)(left.X - right.X)), checked((Int16)(left.Y - right.Y)));
+        new(checked((short)(left.X - right.X)), checked((short)(left.Y - right.Y)));
 
     public static Vector2i operator -(Vector2i left, Vector2u right) =>
-        new(checked((Int16)(left.X - right.X)), checked((Int16)(left.Y - right.Y)));
+        new(checked((short)(left.X - right.X)), checked((short)(left.Y - right.Y)));
 
     public static Vector2i operator -(Vector2u left, Vector2i right) =>
-        new(checked((Int16)(left.X - right.X)), checked((Int16)(left.Y - right.Y)));
+        new(checked((short)(left.X - right.X)), checked((short)(left.Y - right.Y)));
 
-    public static Vector2i operator -(Vector2i vector, Int16 scalar) =>
-        new(checked((Int16)(vector.X - scalar)), checked((Int16)(vector.Y - scalar)));
+    public static Vector2i operator -(Vector2i vector, short scalar) =>
+        new(checked((short)(vector.X - scalar)), checked((short)(vector.Y - scalar)));
 
-    public static Vector2i operator -(Int16 scalar, Vector2i vector) =>
-        new(checked((Int16)(scalar - vector.X)), checked((Int16)(scalar - vector.Y)));
+    public static Vector2i operator -(short scalar, Vector2i vector) =>
+        new(checked((short)(scalar - vector.X)), checked((short)(scalar - vector.Y)));
 
-    public static Vector2i operator -(Vector2i vector, UInt16 scalar) =>
-        new(checked((Int16)(vector.X - scalar)), checked((Int16)(vector.Y - scalar)));
+    public static Vector2i operator -(Vector2i vector, ushort scalar) =>
+        new(checked((short)(vector.X - scalar)), checked((short)(vector.Y - scalar)));
 
-    public static Vector2i operator -(UInt16 scalar, Vector2i vector) =>
-        new(checked((Int16)(scalar - vector.X)), checked((Int16)(scalar - vector.Y)));
+    public static Vector2i operator -(ushort scalar, Vector2i vector) =>
+        new(checked((short)(scalar - vector.X)), checked((short)(scalar - vector.Y)));
 
     #endregion
 
     #region Multiplication (*)
 
     public static Vector2i operator *(Vector2i left, Vector2i right) =>
-        new(checked((Int16)(left.X * right.X)), checked((Int16)(left.Y * right.Y)));
+        new(checked((short)(left.X * right.X)), checked((short)(left.Y * right.Y)));
 
-    public static Vector2i operator *(Vector2i vector, Int16 scalar) =>
-        new(checked((Int16)(vector.X * scalar)), checked((Int16)(vector.Y * scalar)));
+    public static Vector2i operator *(Vector2i vector, short scalar) =>
+        new(checked((short)(vector.X * scalar)), checked((short)(vector.Y * scalar)));
 
-    public static Vector2i operator *(Int16 scalar, Vector2i vector) => vector * scalar;
+    public static Vector2i operator *(short scalar, Vector2i vector) => vector * scalar;
 
-    public static Vector2i operator *(Vector2i vector, UInt16 scalar) =>
-        new(checked((Int16)(vector.X * scalar)), checked((Int16)(vector.Y * scalar)));
+    public static Vector2i operator *(Vector2i vector, ushort scalar) =>
+        new(checked((short)(vector.X * scalar)), checked((short)(vector.Y * scalar)));
 
-    public static Vector2i operator *(UInt16 scalar, Vector2i vector) => vector * scalar;
+    public static Vector2i operator *(ushort scalar, Vector2i vector) => vector * scalar;
 
     #endregion
 
     #region Division (/)
 
     public static Vector2i operator /(Vector2i left, Vector2i right) =>
-        new(checked((Int16)(left.X / right.X)), checked((Int16)(left.Y / right.Y)));
+        new(checked((short)(left.X / right.X)), checked((short)(left.Y / right.Y)));
 
-    public static Vector2i operator /(Vector2i vector, Int16 scalar) =>
-        new(checked((Int16)(vector.X / scalar)), checked((Int16)(vector.Y / scalar)));
+    public static Vector2i operator /(Vector2i vector, short scalar) =>
+        new(checked((short)(vector.X / scalar)), checked((short)(vector.Y / scalar)));
 
-    public static Vector2i operator /(Vector2i vector, UInt16 scalar) =>
-        new(checked((Int16)(vector.X / scalar)), checked((Int16)(vector.Y / scalar)));
+    public static Vector2i operator /(Vector2i vector, ushort scalar) =>
+        new(checked((short)(vector.X / scalar)), checked((short)(vector.Y / scalar)));
 
     #endregion
 
     #region Remainder (%)
 
     public static Vector2i operator %(Vector2i left, Vector2i right) =>
-        new(checked((Int16)(left.X % right.X)), checked((Int16)(left.Y % right.Y)));
+        new(checked((short)(left.X % right.X)), checked((short)(left.Y % right.Y)));
 
-    public static Vector2i operator %(Vector2i vector, Int16 scalar) =>
-        new(checked((Int16)(vector.X % scalar)), checked((Int16)(vector.Y % scalar)));
+    public static Vector2i operator %(Vector2i vector, short scalar) =>
+        new(checked((short)(vector.X % scalar)), checked((short)(vector.Y % scalar)));
 
-    public static Vector2i operator %(Vector2i vector, UInt16 scalar) =>
-        new(checked((Int16)(vector.X % scalar)), checked((Int16)(vector.Y % scalar)));
+    public static Vector2i operator %(Vector2i vector, ushort scalar) =>
+        new(checked((short)(vector.X % scalar)), checked((short)(vector.Y % scalar)));
 
     #endregion
 }
