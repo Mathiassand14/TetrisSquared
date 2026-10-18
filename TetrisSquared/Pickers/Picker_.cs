@@ -2,7 +2,7 @@ namespace TetrisSquared.Pickers;
 using static TetrisSquared.Pickers.Handlers.Picker; 
 using System.Diagnostics;
 using TetrisSquared.controller;
-internal class Picker_<T>
+public class Picker_<T>
 {
     public static readonly Type targetType = typeof(T);
     protected static Type[]? loadedTypes;
