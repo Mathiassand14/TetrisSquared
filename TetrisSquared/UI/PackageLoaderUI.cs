@@ -1,17 +1,19 @@
 namespace TetrisSquared.UI;
-using TetrisSquared.Pickers;
+using Picker = TetrisSquared.Pickers;
+using TetrisSquared.Tetris;
+
 class PackageLoaderUI
 {
     public static void Interractive()
     {
-        Block.Init();
-        Piece.Init();
-        UI.Init();
+        Picker.Block.Init();
+        Picker.Piece.Init();
+        Picker.UI.Init();
 
         Console.WriteLine("Package Loaders Initialized.");
-        Console.WriteLine($"Found {Block.Count()} Blocks.");
-        Console.WriteLine($"Found {Piece.Count()} Pieces.");
-        Console.WriteLine($"Found {UI.Count()} UIs.");
+        Console.WriteLine($"Found {Picker.Block.Count()} Blocks.");
+        Console.WriteLine($"Found {Picker.Piece.Count()} Pieces.");
+        Console.WriteLine($"Found {Picker.UI.Count()} UIs.");
         Console.WriteLine("Package Loader ready.");
 
         Console.WriteLine("do you wish to filter the loaded packages? (yes/no)");
@@ -99,31 +101,31 @@ class PackageLoaderUI
             case FilterTargets.Blocks:
                 if (setting == FilterSettings.Namespaces)
                 {
-                    possibilities = Block.GetNamespaces(false);
+                    possibilities = Picker.Block.GetNamespaces(false);
                 }
                 else if (setting == FilterSettings.Groups)
                 {
-                    possibilities = Block.GetGroupNames(false);
+                    possibilities = Picker.Block.GetGroupNames(false);
                 }
                 break;
             case FilterTargets.Pieces:
                 if (setting == FilterSettings.Namespaces)
                 {
-                    possibilities = Piece.GetNamespaces(false);
+                    possibilities = Picker.Piece.GetNamespaces(false);
                 }
                 else if (setting == FilterSettings.Groups)
                 {
-                    possibilities = Piece.GetGroupNames(false);
+                    possibilities = Picker.Piece.GetGroupNames(false);
                 }
                 break;
             case FilterTargets.UIs:
                 if (setting == FilterSettings.Namespaces)
                 {
-                    possibilities = UI.GetNamespaces(false);
+                    possibilities = Picker.UI.GetNamespaces(false);
                 }
                 else if (setting == FilterSettings.Groups)
                 {
-                    possibilities = UI.GetGroupNames(false);
+                    possibilities = Picker.UI.GetGroupNames(false);
                 }
                 break;
             default:
@@ -140,7 +142,12 @@ class PackageLoaderUI
         int selectedIndex;
         while (true)
         {
-            string input = Console.ReadLine();
+            if (keys.Length == 0)
+            {
+                Console.WriteLine("No available entries to select.");
+                return;
+            }
+            string input = Console.ReadLine() ?? "";
             if (int.TryParse(input, out selectedIndex) && selectedIndex >= 0 && selectedIndex < keys.Length)
             {
                 break;
@@ -151,13 +158,31 @@ class PackageLoaderUI
         switch (target)
         {
             case FilterTargets.Blocks:
-                Block.LoadFromFilter(false, filterValue);
+                Picker.Block.LoadFromFilter(false, filterValue);
+                for (int i = 0; i < Picker.Block.Count(); i++)
+                {
+                    Type block = Picker.Block.Get(i);
+                    Picker.Piece.IgnoreIncompatibleTypes(block);
+                    Picker.UI.IgnoreIncompatibleTypes(block);
+                }
                 break;
             case FilterTargets.Pieces:
-                Piece.LoadFromFilter(false, setting == FilterSettings.Namespaces ? filterValue : null, setting == FilterSettings.Groups ? filterValue : null);
+                Picker.Piece.LoadFromFilter(false, setting == FilterSettings.Namespaces ? filterValue : null, setting == FilterSettings.Groups ? filterValue : null);
+                for (int i = 0; i < Picker.Piece.Count(); i++)
+                {
+                    Type piece = Picker.Piece.Get(i);
+                    Picker.Block.IgnoreIncompatibleTypes(piece);
+                    Picker.UI.IgnoreIncompatibleTypes(piece);
+                }
                 break;
             case FilterTargets.UIs:
-                UI.LoadFromFilter(false, setting == FilterSettings.Namespaces ? filterValue : null, setting == FilterSettings.Groups ? filterValue : null);
+                Picker.UI.LoadFromFilter(false, setting == FilterSettings.Namespaces ? filterValue : null, setting == FilterSettings.Groups ? filterValue : null);
+                for (int i = 0; i < Picker.UI.Count(); i++)
+                {
+                    Type ui = Picker.UI.Get(i);
+                    Picker.Block.IgnoreIncompatibleTypes(ui);
+                    Picker.Piece.IgnoreIncompatibleTypes(ui);
+                }
                 break;
             default:
                 throw new ArgumentOutOfRangeException();

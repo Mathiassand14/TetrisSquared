@@ -1,6 +1,7 @@
 namespace TetrisSquared.Pickers;
 using static TetrisSquared.Pickers.Handlers.Picker; 
 using System.Diagnostics;
+using TetrisSquared.controller;
 internal class Picker_<T>
 {
     public static readonly Type targetType = typeof(T);
@@ -94,5 +95,56 @@ internal class Picker_<T>
         else
             loadedTypes = (loadedTypes ?? []).Concat(filterdTypes).ToArray();
         return true;
+    }
+    public static void IgnoreIncompatibleTypes(Type type)
+    {
+        Options? o = LoadStaticValue<Options>(type, "Options");
+        IgnoreIncompatibleTypes(o);
+    }
+    public static void IgnoreIncompatibleTypes(Options? option)
+    {
+        if (option == null)
+            return;
+        List<Type> incompatibleTypes = [];
+        if (availableTypes != null && availableTypes.Length != 0)
+        {
+            for (int i = 0; i < availableTypes.Length; i++)
+            {
+                Type? t = availableTypes[i];
+                if (t == null)
+                    continue;
+                Options? o = LoadStaticValue<Options>(availableTypes[i], "Options");
+                if (o == null)
+                    continue;
+                if (Options.AreCompatible(o, option))
+                    continue;
+                incompatibleTypes.Add(t);
+            }
+        }
+        availableTypes = [.. (availableTypes ?? []).Except(incompatibleTypes)];
+        if (loadedTypes != null && loadedTypes.Length != 0)
+        {
+            for (int i = 0; i < loadedTypes.Length; i++)
+            {
+                Type? t = loadedTypes[i];
+                if (t == null)
+                    continue;
+                Options? o = LoadStaticValue<Options>(loadedTypes[i], "Options");
+                if (o == null)
+                    continue;
+                if (Options.AreCompatible(o, option))
+                    continue;
+                throw new InvalidOperationException($"Loaded type {t.Name} is incompatible with the given option. {o.required} vs {option.supported} or {option.required} vs {o.supported}");
+            }
+        }
+    }
+    public static T? GetItemInstance(int index = -1)
+    {
+        if (index < 0 || index >= (loadedTypes?.Length ?? 0))
+            return default;
+        Type? t = loadedTypes?[index];
+        if (t == null)
+            return default;
+        return (T?) Activator.CreateInstance(t);
     }
 }

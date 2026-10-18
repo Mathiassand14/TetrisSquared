@@ -1,6 +1,6 @@
 namespace TetrisSquared.Pickers;
-
-internal class UI : Picker_<UI>
+using TetrisSquared.UI;
+internal class UI : Picker_<UIX>
 {
     protected new static Type[]? loadedTypes;
     protected new static Type[]? availableTypes;
