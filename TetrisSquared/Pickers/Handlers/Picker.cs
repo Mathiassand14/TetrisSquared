@@ -51,6 +51,11 @@ static class Picker
             Debug.WriteLine($"{fieldName}: missing");
             return null;
         }
+        if (!field.IsStatic)
+        {
+            Debug.WriteLine($"{fieldName}: not static");
+            return null;
+        }
         return (T?)field.GetValue(null);
     }
 }

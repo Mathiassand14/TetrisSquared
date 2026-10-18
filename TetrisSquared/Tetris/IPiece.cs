@@ -10,5 +10,5 @@ public interface IPiece
     IBlock?[,] Blocks { get; }
     string Name { get; }
     RotatePoint RotatePoint { get; }
-    static Options? Options { get;}
+    static virtual Options? Options => null;
 }

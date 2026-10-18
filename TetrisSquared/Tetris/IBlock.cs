@@ -6,5 +6,5 @@ public interface IBlock
 {
     BlockType Type { get; }
     string Name { get; }
-    static Options? Options { get; }
+    public static virtual Options? Options => null;
 }

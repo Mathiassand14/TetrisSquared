@@ -1,13 +1,14 @@
-﻿#pragma warning disable IDE0130 // Namespace does not match folder structure
+﻿using TetrisSquared.controller;
 using TetrisSquared.Tetris;
 
+#pragma warning disable IDE0130 // Namespace does not match folder structure
 namespace DLL_Extensions.Example.Block
 #pragma warning restore IDE0130 // Namespace does not match folder structure
 {
-    class Block_example : TetrisSquared.Tetris.IBlock
+    class Block_example : IBlock
     {
-        public BlockType Type => throw new NotImplementedException();
-
-        public string Name => throw new NotImplementedException();
+        BlockType IBlock.Type => BlockType.Regular;
+        string IBlock.Name => "Block_example";
+        public static Options? Options => null;
     }
 }
