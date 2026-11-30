@@ -22,7 +22,7 @@ class Program
         UI.Manager.Draw(index_1, block_1, 1, 2);
         UI.Manager.Draw(index_2, block_2, 1, 2);
         UI.Manager.Draw(index_3, block_3, 1, 2);
-        Console.WriteLine("Press any enter to exit...");
+        Console.WriteLine("Press enter to exit...");
         Console.ReadLine();
     }
 }
