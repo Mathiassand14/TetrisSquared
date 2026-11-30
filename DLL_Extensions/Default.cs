@@ -115,9 +115,8 @@ namespace DLL_Extensions.Default
             if (terminal != null) return true;
             Task<TerminalGenerator> terminalTask = TerminalGenerator.OpenAsync();
             Debug.WriteLine("Waiting for terminal to open...");
-            terminalTask.Wait();
+            terminal = terminalTask.GetAwaiter().GetResult();
             Debug.WriteLine("Terminal opened.");
-            terminal = terminalTask.Result;
             if (terminal == null || !terminal.IsAlive)
             {
                 return false;
@@ -140,7 +139,7 @@ namespace DLL_Extensions.Default
         public override bool Draw(FormatedChar fc, int x, int y)
         {
             if (terminal == null) return false;
-            terminal.Out.WriteLine($"\x1b[{y + 1};{x + 1}H{FormatedChar.AnsiFormatted(fc)}");
+            terminal.Out.Write($"\x1b[{y + 1};{x + 1}H{FormatedChar.AnsiFormatted(fc)}");
             return true;
         }
 
@@ -197,8 +196,10 @@ namespace DLL_Extensions.Default
                 string psScript =
                     $"$c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', {port}); " +
                     "$s = $c.GetStream(); " +
-                    "$r = New-Object System.IO.StreamReader($s); " +
-                    "while ($null -ne ($line = $r.ReadLine())) { Write-Output $line }";
+                    "$r = [System.IO.StreamReader]::new($s, [System.Text.Encoding]::UTF8); " +
+                    "$buffer = [char[]]::new(4096); " +
+                    "while (($n = $r.Read($buffer, 0, $buffer.Length)) -gt 0) { " +
+                    "[Console]::Out.Write($buffer, 0, $n); [Console]::Out.Flush() }";
 
                 Process.Start(new ProcessStartInfo
                 {
@@ -209,23 +210,28 @@ namespace DLL_Extensions.Default
             }
             else if (OperatingSystem.IsLinux())
             {
-                // Uses python3 if available (standard on most Linux desktops), falling back to bash + /dev/tcp
-                string pyCmd =
-                    $"python3 -c \"import socket; s=socket.create_connection(('127.0.0.1',{port})); f=s.makefile('rb'); " +
-                    "[print(line.decode('utf-8', errors='replace'), end='', flush=True) for line in iter(f.readline, b'')]\"; exec bash";
+                string pythonCode =
+                    $"import socket, sys\ns = socket.create_connection(('127.0.0.1', {port}))\n" +
+                    "while True:\n" +
+                    "    chunk = s.recv(4096)\n" +
+                    "    if not chunk:\n" +
+                    "        break\n" +
+                    "    sys.stdout.buffer.write(chunk)\n" +
+                    "    sys.stdout.buffer.flush()";
+                string bashScript = $"python3 -c {EscapePosix(pythonCode)}";
 
-                (string FileName, string Arguments)[]? candidates =
+                (string FileName, string[] Arguments)[] candidates =
                 [
-                    ("x-terminal-emulator", $"-e bash -c {EscapePosix(pyCmd)}"),
-                    ("gnome-terminal", $"-- bash -c {EscapePosix(pyCmd)}"),
-                    ("konsole", $"-e bash -c {EscapePosix(pyCmd)}"),
-                    ("xfce4-terminal", $"-e bash -c {EscapePosix(pyCmd)}"),
-                    ("xterm", $"-e bash -c {EscapePosix(pyCmd)}")
+                    ("x-terminal-emulator", ["-e", "bash", "-c", bashScript]),
+                    ("gnome-terminal", ["--", "bash", "-c", bashScript]),
+                    ("konsole", ["-e", "bash", "-c", bashScript]),
+                    ("xfce4-terminal", ["-e", "bash", "-c", bashScript]),
+                    ("xterm", ["-e", "bash", "-c", bashScript])
                 ];
 
-                foreach ((string fileName, string args) in candidates)
+                foreach ((string fileName, string[] arguments) in candidates)
                 {
-                    if (TryStart(fileName, args))
+                    if (TryStart(fileName, arguments))
                     {
                         return;
                     }
@@ -238,16 +244,20 @@ namespace DLL_Extensions.Default
                 throw new PlatformNotSupportedException("Only Windows and Linux are supported.");
             }
         }
-        private static bool TryStart(string fileName, string arguments)
+        private static bool TryStart(string fileName, IEnumerable<string> arguments)
         {
             try
             {
-                return Process.Start(new ProcessStartInfo
+                ProcessStartInfo startInfo = new()
                 {
                     FileName = fileName,
-                    Arguments = arguments,
                     UseShellExecute = false
-                }) != null;
+                };
+                foreach (string argument in arguments)
+                {
+                    startInfo.ArgumentList.Add(argument);
+                }
+                return Process.Start(startInfo) != null;
             }
             catch
             {

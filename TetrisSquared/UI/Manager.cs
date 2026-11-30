@@ -36,8 +36,9 @@ static class Manager
             throw new InvalidOperationException("Screen is not alive.");
         return screen;
     }
-    public static int AddScreen(UIX screen)
+    public static int AddScreen(UIX? screen = null)
     {
+        screen ??= Pickers.UI.GetItemInstance() ?? throw new InvalidOperationException("Failed to get a UI instance.");
         screens.Add(screen);
         if (!screen.Create())
             throw new InvalidOperationException($"Failed to create screen: {screen.name} from {screen.GetType().Namespace}");
@@ -50,6 +51,7 @@ static class Manager
     }
     public static bool Draw(int index, IDrawable source, int x, int y)
     {
+        Console.WriteLine($"Drawing to screen {index} at ({x}, {y}) with source: {source.GetType().Name}");
         if (source.IsRecursive)
         {
             bool result = true;
