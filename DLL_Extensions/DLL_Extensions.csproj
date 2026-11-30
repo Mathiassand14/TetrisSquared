@@ -16,7 +16,7 @@
 
     <ItemGroup>
                 <ProjectReference Include="..\TetrisSquared\TetrisSquared.csproj"
-                                                    GlobalPropertiesToRemove="BuildPerFile;SourceFile;BaseIntermediateOutputPath;MSBuildProjectExtensionsPath;OutputPath;AppendTargetFrameworkToOutputPath" />
+                                                    GlobalPropertiesToRemove="BuildPerFile;SourceFile;AssemblyName;BaseIntermediateOutputPath;MSBuildProjectExtensionsPath;OutputPath;AppendTargetFrameworkToOutputPath" />
     </ItemGroup>
 
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />

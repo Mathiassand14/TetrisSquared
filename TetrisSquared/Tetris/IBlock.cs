@@ -1,10 +1,8 @@
-using TetrisSquared.controller;
+using TetrisSquared.UI;
 namespace TetrisSquared.Tetris;
 
-
-public interface IBlock
+public interface IBlock : IDrawable
 {
     BlockType Type { get; }
     string Name { get; }
-    public static virtual Options? Options => null;
 }

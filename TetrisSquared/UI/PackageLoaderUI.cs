@@ -1,6 +1,5 @@
 namespace TetrisSquared.UI;
-using Picker = TetrisSquared.Pickers;
-using TetrisSquared.Tetris;
+using Picker = Pickers;
 
 class PackageLoaderUI
 {
@@ -159,30 +158,12 @@ class PackageLoaderUI
         {
             case FilterTargets.Blocks:
                 Picker.Block.LoadFromFilter(false, filterValue);
-                for (int i = 0; i < Picker.Block.Count(); i++)
-                {
-                    Type block = Picker.Block.Get(i);
-                    Picker.Piece.IgnoreIncompatibleTypes(block);
-                    Picker.UI.IgnoreIncompatibleTypes(block);
-                }
                 break;
             case FilterTargets.Pieces:
                 Picker.Piece.LoadFromFilter(false, setting == FilterSettings.Namespaces ? filterValue : null, setting == FilterSettings.Groups ? filterValue : null);
-                for (int i = 0; i < Picker.Piece.Count(); i++)
-                {
-                    Type piece = Picker.Piece.Get(i);
-                    Picker.Block.IgnoreIncompatibleTypes(piece);
-                    Picker.UI.IgnoreIncompatibleTypes(piece);
-                }
                 break;
             case FilterTargets.UIs:
                 Picker.UI.LoadFromFilter(false, setting == FilterSettings.Namespaces ? filterValue : null, setting == FilterSettings.Groups ? filterValue : null);
-                for (int i = 0; i < Picker.UI.Count(); i++)
-                {
-                    Type ui = Picker.UI.Get(i);
-                    Picker.Block.IgnoreIncompatibleTypes(ui);
-                    Picker.Piece.IgnoreIncompatibleTypes(ui);
-                }
                 break;
             default:
                 throw new ArgumentOutOfRangeException();

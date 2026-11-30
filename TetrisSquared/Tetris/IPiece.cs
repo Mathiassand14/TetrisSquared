@@ -1,14 +1,12 @@
-using System.Runtime.CompilerServices;
-using TetrisSquared.controller;
+using TetrisSquared.UI;
 
 namespace TetrisSquared.Tetris;
 
 
 
-public interface IPiece
+public interface IPiece : IDrawable
 {
     IBlock?[,] Blocks { get; }
     string Name { get; }
     RotatePoint RotatePoint { get; }
-    static virtual Options? Options => null;
 }
