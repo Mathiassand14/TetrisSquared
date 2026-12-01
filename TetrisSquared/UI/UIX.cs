@@ -7,6 +7,7 @@ public abstract class UIX
     public required Actions Actions;
     public required bool CanUsePixelMap;
     public required string name;
+    public TextReader? Input { get; protected set; }
     /**
         Create should initialize the screen and return true if successful.
     */

@@ -121,6 +121,7 @@ namespace DLL_Extensions.Default
             {
                 return false;
             }
+            Input = terminal.Input;
             return terminal.IsAlive;
         }
 
@@ -133,6 +134,8 @@ namespace DLL_Extensions.Default
                 return false;
             }
             terminal = null;
+            Input?.Close();
+            Input = null;
             return true;
         }
 
@@ -154,24 +157,47 @@ namespace DLL_Extensions.Default
         private readonly TcpClient _client;
         private readonly NetworkStream _networkStream;
         public bool IsAlive { get; private set; } = false;
-        public CancellationTokenSource monitorCts { get; }
-        public Task monitorTask { get; }
         public StreamWriter Out { get; }
+        public TextReader Input { get; }
 
         private TerminalGenerator(TcpListener listener, TcpClient client, NetworkStream networkStream)
         {
             _listener = listener;
             _client = client;
             _networkStream = networkStream;
-            Out = new StreamWriter(networkStream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))
+            Out = new StreamWriter(
+                networkStream,
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+                bufferSize: 1024,
+                leaveOpen: true)
             {
                 AutoFlush = true
             };
+            Input = new TerminalInputReader(networkStream, () => IsAlive = false);
             Out.WriteLine("Terminal connected.");
             IsAlive = true;
-            monitorCts = new CancellationTokenSource();
-            monitorTask = MonitorDisconnectAsync(monitorCts.Token);
         }
+
+        private sealed class TerminalInputReader(
+            NetworkStream networkStream,
+            Action onDisconnect) : StreamReader(
+                networkStream,
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+                detectEncodingFromByteOrderMarks: false,
+                bufferSize: 1024,
+                leaveOpen: true)
+        {
+            public override async ValueTask<int> ReadAsync(
+                Memory<char> buffer,
+                CancellationToken cancellationToken = default)
+            {
+                int charsRead = await base.ReadAsync(buffer, cancellationToken);
+                if (charsRead == 0)
+                    onDisconnect();
+                return charsRead;
+            }
+        }
+
         public static async Task<TerminalGenerator> OpenAsync(CancellationToken cancellationToken = default)
         {
             TcpListener listener = new(IPAddress.Loopback, 0);
@@ -191,33 +217,78 @@ namespace DLL_Extensions.Default
         }
         private static void LaunchTerminalReader(int port)
         {
+            string pythonCode =
+                "import codecs, os, socket, sys, threading\n" +
+                $"s = socket.create_connection(('127.0.0.1', {port}))\n" +
+                "decoder = codecs.getincrementaldecoder('utf-8')('replace')\n" +
+                "def show(data):\n" +
+                "    text = decoder.decode(data)\n" +
+                "    if text:\n" +
+                "        sys.stdout.write(text)\n" +
+                "        sys.stdout.flush()\n" +
+                "if os.name == 'nt':\n" +
+                "    import msvcrt\n" +
+                "    special = {'H': b'\\x1b[A', 'P': b'\\x1b[B', 'M': b'\\x1b[C', 'K': b'\\x1b[D', " +
+                "'G': b'\\x1b[H', 'O': b'\\x1b[F', 'I': b'\\x1b[5~', 'Q': b'\\x1b[6~', " +
+                "'R': b'\\x1b[2~', 'S': b'\\x1b[3~'}\n" +
+                "    def send_keys():\n" +
+                "        while True:\n" +
+                "            key = msvcrt.getwch()\n" +
+                "            if key in ('\\x00', '\\xe0'):\n" +
+                "                data = special.get(msvcrt.getwch())\n" +
+                "                if data is not None:\n" +
+                "                    s.sendall(data)\n" +
+                "            elif key == '\\r':\n" +
+                "                s.sendall(b'\\n')\n" +
+                "            else:\n" +
+                "                s.sendall(key.encode('utf-8', errors='replace'))\n" +
+                "    threading.Thread(target=send_keys, daemon=True).start()\n" +
+                "    while True:\n" +
+                "        chunk = s.recv(4096)\n" +
+                "        if not chunk:\n" +
+                "            break\n" +
+                "        show(chunk)\n" +
+                "else:\n" +
+                "    import os, select, termios, tty\n" +
+                "    fd = sys.stdin.fileno()\n" +
+                "    old = termios.tcgetattr(fd)\n" +
+                "    try:\n" +
+                "        tty.setcbreak(fd)\n" +
+                "        while True:\n" +
+                "            readable, _, _ = select.select([s, fd], [], [])\n" +
+                "            if fd in readable:\n" +
+                "                data = os.read(fd, 4096)\n" +
+                "                if not data:\n" +
+                "                    break\n" +
+                "                data = data.replace(b'\\r\\n', b'\\n').replace(b'\\r', b'\\n')\n" +
+                "                s.sendall(data)\n" +
+                "            if s in readable:\n" +
+                "                chunk = s.recv(4096)\n" +
+                "                if not chunk:\n" +
+                "                    break\n" +
+                "                show(chunk)\n" +
+                "    finally:\n" +
+                "        termios.tcsetattr(fd, termios.TCSADRAIN, old)";
+
             if (OperatingSystem.IsWindows())
             {
-                string psScript =
-                    $"$c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', {port}); " +
-                    "$s = $c.GetStream(); " +
-                    "$r = [System.IO.StreamReader]::new($s, [System.Text.Encoding]::UTF8); " +
-                    "$buffer = [char[]]::new(4096); " +
-                    "while (($n = $r.Read($buffer, 0, $buffer.Length)) -gt 0) { " +
-                    "[Console]::Out.Write($buffer, 0, $n); [Console]::Out.Flush() }";
-
-                Process.Start(new ProcessStartInfo
+                string escapedPython = pythonCode.Replace("'", "''");
+                string powershellCommand =
+                    "$pythonScript = '" + escapedPython + "'; " +
+                    "if (Get-Command py -ErrorAction SilentlyContinue) { " +
+                    "py -3 -c $pythonScript } else { python -c $pythonScript }";
+                ProcessStartInfo startInfo = new()
                 {
                     FileName = "powershell.exe",
-                    Arguments = $"-NoExit -Command \"{psScript}\"",
                     UseShellExecute = true
-                });
+                };
+                startInfo.ArgumentList.Add("-NoExit");
+                startInfo.ArgumentList.Add("-Command");
+                startInfo.ArgumentList.Add(powershellCommand);
+                Process.Start(startInfo);
             }
             else if (OperatingSystem.IsLinux())
             {
-                string pythonCode =
-                    $"import socket, sys\ns = socket.create_connection(('127.0.0.1', {port}))\n" +
-                    "while True:\n" +
-                    "    chunk = s.recv(4096)\n" +
-                    "    if not chunk:\n" +
-                    "        break\n" +
-                    "    sys.stdout.buffer.write(chunk)\n" +
-                    "    sys.stdout.buffer.flush()";
                 string bashScript = $"python3 -c {EscapePosix(pythonCode)}";
 
                 (string FileName, string[] Arguments)[] candidates =
@@ -270,57 +341,12 @@ namespace DLL_Extensions.Default
 
         public async ValueTask DisposeAsync()
         {
-            try{
-                monitorCts.Cancel();
-            }catch{
-                Debug.WriteLine("Client already closed.");
-            }
-
-            try{
-                await monitorTask;
-            }catch (OperationCanceledException){
-                // Normal shutdown
-            }catch{
-                Debug.WriteLine("Monitor task already ended.");
-            }
-
-            try{
-                monitorTask.Dispose();
-            }catch{
-                Debug.WriteLine("Monitor task already disposed or ended.");
-            }
-
-            _client.Close();
+            Input.Dispose();
+            await Out.DisposeAsync();
+            await _networkStream.DisposeAsync();
             _client.Dispose();
             _listener.Stop();
-            await _networkStream.DisposeAsync();
-            await Out.DisposeAsync();
             IsAlive = false;
-        }
-        private async Task MonitorDisconnectAsync(CancellationToken token)
-        {
-            byte[] buffer = new byte[1];
-            try
-            {
-                while (!token.IsCancellationRequested)
-                {
-                    // Since C# only writes to this stream, a 0-byte read means the terminal closed
-                    int bytesRead = await _networkStream.ReadAsync(buffer, token);
-                    if (bytesRead == 0)
-                    {
-                        IsAlive = false;
-                        break;
-                    }
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // Normal shutdown
-            }
-            catch
-            {
-                IsAlive = false;
-            }
         }
     }
 }
