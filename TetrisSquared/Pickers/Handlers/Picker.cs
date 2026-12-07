@@ -27,7 +27,7 @@ static class Picker
         }
         return availableTypes != null && availableTypes.Length > 0;
     }
-    public static Type PickType(Type target, ref Type[]? availableTypes, int index = -1){
+    public static Type PickType(Type target, Type[]? availableTypes, int index = -1){
         if ((availableTypes == null || availableTypes.Length == 0) && !Update(target, ref availableTypes, true))
         {
             throw new InvalidOperationException("No available types. Initialization failed.");

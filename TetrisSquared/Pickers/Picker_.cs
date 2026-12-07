@@ -1,29 +1,23 @@
 namespace TetrisSquared.Pickers;
 using static TetrisSquared.Pickers.Handlers.Picker; 
 using System.Diagnostics;
-using TetrisSquared.controller;
 public class Picker_<T>
 {
     public static readonly Type targetType = typeof(T);
     protected static Type[]? loadedTypes;
     protected static Type[]? availableTypes;
+    protected static Type[] currentTypes => loadedTypes ?? availableTypes ?? [];
     public static void Init(string? path = null, bool replaceTypes = false, bool appendTypes = false)
     {
         Update(targetType, ref availableTypes, replaceTypes, appendTypes, path);
     }
     public static Type Get(int index = -1)
     {
-        if (loadedTypes == null || loadedTypes.Length == 0)
-            return PickType(targetType, ref availableTypes, index);
-        
-        return PickType(targetType, ref loadedTypes, index);
+        return PickType(targetType, currentTypes, index);
     }
     public static int Count()
     {
-        if (loadedTypes == null || loadedTypes.Length == 0)
-            return availableTypes?.Length ?? 0;
-        
-        return loadedTypes?.Length ?? 0;
+        return currentTypes.Length;
     }
     public static Dictionary<string, HashSet<string>> GetNamespaces(bool onlyLoaded)
     {
@@ -96,53 +90,14 @@ public class Picker_<T>
             loadedTypes = (loadedTypes ?? []).Concat(filterdTypes).ToArray();
         return true;
     }
-    public static void IgnoreIncompatibleTypes(Type type)
-    {
-        Options? o = LoadStaticValue<Options>(type, "Options");
-        IgnoreIncompatibleTypes(o);
-    }
-    public static void IgnoreIncompatibleTypes(Options? option)
-    {
-        if (option == null)
-            return;
-        List<Type> incompatibleTypes = [];
-        if (availableTypes != null && availableTypes.Length != 0)
-        {
-            for (int i = 0; i < availableTypes.Length; i++)
-            {
-                Type? t = availableTypes[i];
-                if (t == null)
-                    continue;
-                Options? o = LoadStaticValue<Options>(availableTypes[i], "Options");
-                if (o == null)
-                    continue;
-                if (Options.AreCompatible(o, option))
-                    continue;
-                incompatibleTypes.Add(t);
-            }
-        }
-        availableTypes = [.. (availableTypes ?? []).Except(incompatibleTypes)];
-        if (loadedTypes != null && loadedTypes.Length != 0)
-        {
-            for (int i = 0; i < loadedTypes.Length; i++)
-            {
-                Type? t = loadedTypes[i];
-                if (t == null)
-                    continue;
-                Options? o = LoadStaticValue<Options>(loadedTypes[i], "Options");
-                if (o == null)
-                    continue;
-                if (Options.AreCompatible(o, option))
-                    continue;
-                throw new InvalidOperationException($"Loaded type {t.Name} is incompatible with the given option. {o.required} vs {option.supported} or {option.required} vs {o.supported}");
-            }
-        }
-    }
     public static T? GetItemInstance(int index = -1)
     {
-        if (index < 0 || index >= (loadedTypes?.Length ?? 0))
+        if (index == -1)
+            index = new Random().Next(0, currentTypes?.Length ?? 0);
+        else if (index < 0 || index >= (currentTypes?.Length ?? 0))
             return default;
-        Type? t = loadedTypes?[index];
+        
+        Type? t = currentTypes?[index];
         if (t == null)
             return default;
         return (T?) Activator.CreateInstance(t);
