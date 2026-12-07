@@ -5,11 +5,10 @@ namespace TetrisSquared.UI;
 static class Manager
 {
     private static readonly Dictionary<Guid, UIX?> screens = [];
+    private static readonly Dictionary<Guid, (CancellationTokenSource Cancellation, Task Task)> screenInputPumps = [];
     private static readonly BlockingCollection<char> mixedInput = new();
     private static readonly TextReader mixedInputReader = new MergedInputReader();
     private static readonly object screenInputLock = new();
-    private static readonly char[] screenInputBuffer = new char[1];
-    private static int nextInputScreenIndex;
     public static TextReader Input => mixedInputReader;
 
     static Manager()
@@ -39,97 +38,63 @@ static class Manager
         screen ??= Pickers.UI.GetItemInstance() ?? throw new InvalidOperationException("Failed to get a UI instance.");
         if (!screen.Create())
             throw new InvalidOperationException($"Failed to create screen: {screen.name} from {screen.GetType().Namespace}");
-        lock (screens)
+        lock (screenInputLock)
         {
-            Guid id;
-            do
+            lock (screens)
             {
-                id = Guid.NewGuid();
-            } while (!screens.TryAdd(id, screen));
-            return id;
+                Guid id;
+                do
+                {
+                    id = Guid.NewGuid();
+                } while (!screens.TryAdd(id, screen));
+                StartScreenInputPump(id, screen);
+                return id;
+            }
         }
     }
 
-    private static void StartInputPump(TextReader source, string sourceName)
+    private static void StartScreenInputPump(Guid id, UIX screen)
     {
-        Task task = Task.Run(() => PumpInputAsync(source));
+        if (screen.Input is not { } input)
+            return;
+
+        CancellationTokenSource cancellation = new();
+        Task task = StartInputPump(input, $"screen {id}", cancellation.Token);
+        screenInputPumps.Add(id, (cancellation, task));
+    }
+
+    private static Task StartInputPump(TextReader source, string sourceName, CancellationToken cancellationToken = default)
+    {
+        Task task = Task.Run(() => PumpInputAsync(source, cancellationToken));
         _ = task.ContinueWith(
             failedTask => Console.Error.WriteLine($"Failed to read {sourceName}: {failedTask.Exception}"),
             CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted,
             TaskScheduler.Default);
+        return task;
     }
 
-    private static async Task PumpInputAsync(TextReader source)
+    private static async Task PumpInputAsync(TextReader source, CancellationToken cancellationToken)
     {
         char[] buffer = new char[1024];
-        while (true)
+        try
         {
-            int charsRead = await source.ReadAsync(buffer.AsMemory());
-            if (charsRead == 0)
-                return;
-
-            for (int i = 0; i < charsRead; i++)
-                mixedInput.Add(buffer[i]);
-        }
-    }
-
-    private static int ReadInputCharacter()
-    {
-        while (true)
-        {
-            if (mixedInput.TryTake(out char value))
-                return value;
-
-            bool hasScreenInputs;
-            lock (screenInputLock)
+            while (true)
             {
-                if (mixedInput.TryTake(out value))
-                    return value;
+                int charsRead = await source.ReadAsync(buffer.AsMemory(), cancellationToken);
+                if (charsRead == 0)
+                    return;
 
-                KeyValuePair<Guid, UIX?>[] currentScreens;
-                lock (screens)
-                    currentScreens = screens.ToArray();
-
-                hasScreenInputs = false;
-                if (currentScreens.Length > 0)
-                {
-                    int startIndex = nextInputScreenIndex % currentScreens.Length;
-                    for (int offset = 0; offset < currentScreens.Length; offset++)
-                    {
-                        int index = (startIndex + offset) % currentScreens.Length;
-                        UIX? screen = currentScreens[index].Value;
-                        if (screen?.Input is not { } input || !screen.Alive())
-                            continue;
-
-                        hasScreenInputs = true;
-                        using CancellationTokenSource pollCancellation = new();
-                        pollCancellation.CancelAfter(TimeSpan.FromMilliseconds(2));
-                        try
-                        {
-                            int charsRead = input.ReadAsync(
-                                screenInputBuffer.AsMemory(),
-                                pollCancellation.Token).AsTask().GetAwaiter().GetResult();
-                            if (charsRead > 0)
-                            {
-                                nextInputScreenIndex = (index + 1) % currentScreens.Length;
-                                return screenInputBuffer[0];
-                            }
-                        }
-                        catch (OperationCanceledException) when (pollCancellation.IsCancellationRequested){}
-                    }
-                    nextInputScreenIndex = (startIndex + 1) % currentScreens.Length;
-                }
+                for (int i = 0; i < charsRead; i++)
+                    mixedInput.Add(buffer[i]);
             }
-
-            if (!hasScreenInputs)
-                Thread.Sleep(10);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
     }
 
     private sealed class MergedInputReader : TextReader
     {
-        public override int Read() => ReadInputCharacter();
+        public override int Read() => mixedInput.Take();
 
         public override int Read(char[] buffer, int index, int count)
         {
@@ -141,7 +106,7 @@ static class Manager
             if (count == 0)
                 return 0;
 
-            buffer[index] = (char)ReadInputCharacter();
+            buffer[index] = (char)Read();
             return 1;
         }
     }
@@ -179,9 +144,30 @@ static class Manager
             return true;
         lock (screenInputLock)
         {
-            if (!screen.Destroy())
-                return false;
-            if (screen.Alive())
+            if (screenInputPumps.Remove(id, out var pump))
+            {
+                pump.Cancellation.Cancel();
+                try
+                {
+                    pump.Task.GetAwaiter().GetResult();
+                }
+                finally
+                {
+                    pump.Cancellation.Dispose();
+                }
+            }
+
+            bool destroyed = false;
+            try
+            {
+                destroyed = screen.Destroy() && !screen.Alive();
+            }
+            finally
+            {
+                if (!destroyed && screen.Alive())
+                    StartScreenInputPump(id, screen);
+            }
+            if (!destroyed)
                 return false;
             lock (screens)
                 screens[id] = null;

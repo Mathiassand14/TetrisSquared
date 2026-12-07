@@ -7,6 +7,11 @@ public abstract class UIX
     public required Actions Actions;
     public required bool CanUsePixelMap;
     public required string name;
+    /**
+       * it is optional and may be null when not combining to stdInput.
+       * Input readers must support cancellation of pending asynchronous reads, when present.
+    */
+
     public TextReader? Input { get; protected set; }
     /**
         Create should initialize the screen and return true if successful.

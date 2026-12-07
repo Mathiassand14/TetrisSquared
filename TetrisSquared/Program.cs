@@ -1,4 +1,6 @@
-﻿namespace TetrisSquared;
+﻿using System.Diagnostics;
+
+namespace TetrisSquared;
 class Program
 {
     internal static readonly Enum[] testt = [Axis.X, test.Y];
@@ -9,7 +11,10 @@ class Program
         Console.WriteLine(testt[0].GetType());
         Console.WriteLine(testt[1].GetType());
         
-        UI.PackageLoaderUI.Interractive();
+        Pickers.UI.Init();
+        Pickers.Block.Init();
+        Pickers.Piece.Init();
+        // UI.PackageLoaderUI.Interractive();
         Tetris.IBlock? block_0 = Pickers.Block.GetItemInstance() ?? throw new InvalidOperationException("Failed to get a block instance.");
         Tetris.IBlock? block_1 = Pickers.Block.GetItemInstance() ?? throw new InvalidOperationException("Failed to get a block instance.");
         Tetris.IBlock? block_2 = Pickers.Block.GetItemInstance() ?? throw new InvalidOperationException("Failed to get a block instance.");
@@ -25,15 +30,6 @@ class Program
         Console.WriteLine("Press enter to exit...");
         while (true)
         {
-            string input = UI.Manager.Input.ReadLine() ?? throw new InvalidOperationException("Failed to read input.");
-            if (input == "exit" || input == "quit" || input == "q" || string.IsNullOrWhiteSpace(input))
-            {
-                break;
-            }
-            else
-            {
-                Console.WriteLine(input);
-            }
         }
     }
 }

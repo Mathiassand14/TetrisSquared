@@ -90,16 +90,88 @@ public class Picker_<T>
             loadedTypes = (loadedTypes ?? []).Concat(filterdTypes).ToArray();
         return true;
     }
-    public static T? GetItemInstance(int index = -1)
+    public static bool CheckStaticRules(Type t, Dictionary<string, Tuple<string[], Type>>? staticRules = null)
     {
+        if (staticRules == null)
+            return true;
+        foreach ((string key, (string[] accepted, Type type)) in staticRules)
+        {
+            string[] values = accepted;
+            Object? staticValue = LoadStaticValue<object>(t, key);
+            if (staticValue == null)
+                return false;
+            if (staticValue.GetType() != type)
+                return false;
+            if (!values.Contains(Convert.ChangeType(staticValue, type).ToString()))
+                return false;
+        }
+        return true;
+    }
+    public static bool CheckInstanceRules(T instance, Dictionary<string, Tuple<string[], Type>>? instanceRules = null)
+    {
+        if (instance == null)
+            return false;
+        if (instanceRules == null)
+            return true;
+        foreach ((string key, (string[] accepted, Type type)) in instanceRules)
+        {
+            string[] values = accepted;
+            Object? instanceValue = instance.GetType().GetProperty(key)?.GetValue(instance) ?? null;
+            if (instanceValue == null)
+                return false;
+            if (instanceValue.GetType() != type)
+                return false;
+            if (!values.Contains(Convert.ChangeType(instanceValue, type).ToString()))
+                return false;
+        }
+        return true;
+    }
+    public static T? GetItemInstance(int index = -1, Dictionary<string, Tuple<string[], Type>>? staticRules = null, Dictionary<string, Tuple<string[], Type>>? instanceRules = null)
+    {
+        bool seek = false;
         if (index == -1)
+        {
             index = new Random().Next(0, currentTypes?.Length ?? 0);
+            seek = true;
+        }
         else if (index < 0 || index >= (currentTypes?.Length ?? 0))
+        {
             return default;
+        }
+        if (seek)
+        {
+            return LinearSeekItemInstance(index, staticRules, instanceRules);
+        }
+        else
+        {
+            return LoadSingleItemInstance(index);
+        }
         
+    }
+    private static T? LoadSingleItemInstance(int index)
+    {
         Type? t = currentTypes?[index];
         if (t == null)
             return default;
         return (T?) Activator.CreateInstance(t);
+    }
+    public static T? LinearSeekItemInstance(int startIndex, Dictionary<string, Tuple<string[], Type>>? staticRules = null, Dictionary<string, Tuple<string[], Type>>? instanceRules = null)
+    {
+        for (int offset = 0; offset < currentTypes?.Length; offset++)
+        {
+            int index = (startIndex + offset) % (currentTypes?.Length ?? 0);
+            Type? t = currentTypes?[index];
+            if (t == null)
+                continue;
+            if (!CheckStaticRules(t, staticRules))
+                continue;
+            T? instance = (T?) Activator.CreateInstance(t);
+            if (instance == null)
+                continue;
+            if (!CheckInstanceRules(instance, instanceRules))
+                continue;
+            return instance;
+        }
+        return default;
     }
 }
