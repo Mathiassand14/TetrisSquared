@@ -6,7 +6,7 @@ public struct RotatePoint
 
     public RotatePoint(float x, float y)
     {
-        Position = (X, Y);
+        Position = (x, y);
     }
 
     public RotatePoint((float x, float y) point) 

@@ -7,16 +7,18 @@ public sealed partial class Board
 {
     private readonly IBlock _emptyBlock;
     private readonly IBlock _oobBlock;
-    private readonly ushort _level;
-    private readonly Board _piece;
+    private Board? _piece;
     private readonly Dictionary<Rotation, IBlock?[,]> _blocks;
+    private readonly IBlock?[,] _playfield;
+    private readonly int _spawnHeight;
     private readonly Board?[] _nextPieces;
     private readonly Board? _hold;
     private readonly IPiece[] _posiblePieces;
 
     private Rotation _rotation;
     private Board? _heldPiece;
-    private Vector2u _piecePosition;
+    private Vector2i _piecePosition;
+    private bool _holdAvailable = true;
 
     public Board(
         IPiece[] posiblePieces,
@@ -31,16 +33,45 @@ public sealed partial class Board
         _posiblePieces = posiblePieces;
         _emptyBlock = emptyBlock;
         _oobBlock = oobBlock;
-        _level = level;
+        Level = level;
+        IsDone = level == 0;
         _nextPieces = new Board?[nextPiecesCount];
 
         Name = resizedPiece.Name;
         _rotation = Rotation.Deg0;
         _blocks = CreateRotations(resizedPiece.Blocks, resizedPiece.RotatePoint);
+        _spawnHeight = level == 0 ? 0 : checked(
+            posiblePieces.Select(shape => Math.Max(shape.Blocks.GetLength(0), shape.Blocks.GetLength(1)))
+                .DefaultIfEmpty(0).Max() * ResizeMultiplier((ushort)(level - 1)));
+        _playfield = CreatePlayfield();
     }
 
     public string Name { get; }
-    public ushort Level => _level;
+
+    public bool IsDone { get; private set; }
+
+    public bool HoldAvailable => _holdAvailable;
+
+    public Board? Parent { get; private init; }
+
+    private ushort Level { get; }
+
+    public ushort ChunkSize => Level == 0 ? (ushort)1 : ResizeMultiplier((ushort)(Level - 1));
+
+    internal Board Piece
+    {
+        get
+        {
+            if (_piece is null)
+            {
+                _piece = CreatePiece();
+                _holdAvailable = true;
+                _piecePosition = GetSpawnPosition(_piece);
+            }
+
+            return _piece;
+        }
+    }
 
     internal Rotation Rotation
     {
@@ -51,9 +82,9 @@ public sealed partial class Board
     
     public Vector2u Size => new(Blocks.GetLength(0), Blocks.GetLength(1));
 
-    public IBlock?[,] Blocks => _blocks[Rotation];
+    internal IBlock?[,] Blocks => _blocks[Rotation];
 
-    public IBlock? this[int x, int y] => Blocks[x, y];
-    public IBlock? this[Vector2u position] =>
+    internal IBlock? this[int x, int y] => Blocks[x, y];
+    internal IBlock? this[Vector2u position] =>
         this[position.X, position.Y];
 }

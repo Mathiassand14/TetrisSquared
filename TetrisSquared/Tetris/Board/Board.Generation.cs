@@ -4,6 +4,36 @@ namespace TetrisSquared.Tetris;
 
 public sealed partial class Board
 {
+    private IBlock?[,] CreatePlayfield()
+    {
+        var playfield = new IBlock?[Blocks.GetLength(0), Blocks.GetLength(1) + _spawnHeight];
+        for (int x = 0; x < playfield.GetLength(0); x++)
+        {
+            for (int y = 0; y < _spawnHeight; y++)
+                playfield[x, y] = _oobBlock;
+            for (int y = 0; y < Blocks.GetLength(1); y++)
+                playfield[x, y + _spawnHeight] = Blocks[x, y];
+        }
+
+        return playfield;
+    }
+
+    private Board CreatePiece()
+    {
+        if (Level == 0)
+            throw new InvalidOperationException("A level-zero board cannot contain another piece.");
+
+        if (_posiblePieces.Length == 0)
+            throw new InvalidOperationException("No pieces are available to generate.");
+
+        IPiece piece = _posiblePieces[Random.Shared.Next(_posiblePieces.Length)];
+        return new Board(_posiblePieces, piece, (ushort)(Level - 1),
+            _emptyBlock, _oobBlock, (ushort)_nextPieces.Length)
+        {
+            Parent = this
+        };
+    }
+
     private static (IBlock?[,] Blocks, string Name, RotatePoint RotatePoint) ResizePiece(
         IPiece piece,
         ushort level,
@@ -22,10 +52,13 @@ public sealed partial class Board
 
         ushort multiplier = ResizeMultiplier(level);
 
-        return (
-            ResizeBoard(piece.Blocks, multiplier, emptyBlock, oobBlock),
-            piece.Name,
-            ResizeRotatePoint(piece.RotatePoint, multiplier));
+        return level != 0
+            ? (ResizeBoard(piece.Blocks,
+                multiplier,
+                emptyBlock,
+                oobBlock), piece.Name, ResizeRotatePoint(piece.RotatePoint,
+                multiplier))
+            : (piece.Blocks, piece.Name, piece.RotatePoint);
     }
 
     private static ushort ResizeMultiplier(ushort level)

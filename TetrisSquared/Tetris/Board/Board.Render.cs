@@ -4,18 +4,64 @@ namespace TetrisSquared.Tetris;
 
 public sealed partial class Board
 {
-    private Render[] GetRenders =>
+    public Render[] GetRenders =>
     [ GetRender, .._piece?.GetRenders ?? []];
-        
-    private Render GetRender
+
+    private Render GetRender =>
+        new(
+            new ReadOnlyMemory2D<IBlock?>(CombinedPlayfield),
+            Level,
+            _heldPiece?.CompactBlocks,
+            _nextPieces.Select(piece => piece?.CompactBlocks).ToArray(),
+            Name,
+            IsDone,
+            !IsDone && _piece is { IsDone: true },
+            HoldAvailable,
+            ChunkSize,
+            _piecePosition
+        );
+
+    private IBlock?[,] CombinedBlocks
     {
-        get =>
-            new(
-                new ReadOnlyMemory2D<IBlock?>(Blocks),
-                Level,
-                _heldPiece?.CompactBlocks,
-                _nextPieces.Select(piece => piece?.CompactBlocks).ToArray()
-            );
+        get
+        {
+            IBlock?[,] combined = (IBlock?[,])Blocks.Clone();
+            if (_piece is null || IsDone)
+                return combined;
+
+            OverlayPiece(combined, _piece.CombinedBlocks,
+                new Vector2i(_piecePosition.X, _piecePosition.Y - _spawnHeight));
+            return combined;
+        }
+    }
+
+    private IBlock?[,] CombinedPlayfield
+    {
+        get
+        {
+            IBlock?[,] combined = (IBlock?[,])_playfield.Clone();
+            if (_piece is not null)
+                OverlayPiece(combined, _piece.CombinedBlocks, _piecePosition);
+            return combined;
+        }
+    }
+
+    private static void OverlayPiece(IBlock?[,] board, IBlock?[,] piece, Vector2i position)
+    {
+        for (int x = 0; x < piece.GetLength(0); x++)
+        {
+            for (int y = 0; y < piece.GetLength(1); y++)
+            {
+                int boardX = position.X + x;
+                int boardY = position.Y + y;
+                if (boardX < 0 || boardX >= board.GetLength(0) ||
+                    boardY < 0 || boardY >= board.GetLength(1))
+                    continue;
+
+                if (piece[x, y] is { } block)
+                    board[boardX, boardY] = block;
+            }
+        }
     }
 
     private IBlock?[,] GetCompactBoard
@@ -24,7 +70,7 @@ public sealed partial class Board
         {
             ReadOnlySpan2D<IBlock?> compacted = CompactBlocks.Span;
             ushort largestPiece = LargestPiece;
-            
+
             Span2D<IBlock?> destination = new IBlock?[compacted.Height, compacted.Width + largestPiece];
             destination[..,..largestPiece].Fill(_oobBlock);
             compacted.CopyTo(destination[.., largestPiece..]);
@@ -43,12 +89,13 @@ public sealed partial class Board
     {
         get
         {
-            (Vector2u size, Vector2u position) = Compact;
+            IBlock?[,] combined = CombinedBlocks;
+            (Vector2u size, Vector2u position) = GetCompactBounds(combined);
 
             if (size.X == 0 || size.Y == 0)
                 return ReadOnlyMemory2D<IBlock?>.Empty;
 
-            ReadOnlyMemory2D<IBlock?> blocks = _blocks[Rotation.Deg0];
+            ReadOnlyMemory2D<IBlock?> blocks = combined;
 
             return blocks.Slice(
                 position.X,
@@ -59,31 +106,26 @@ public sealed partial class Board
         }
     }
 
-    private (Vector2u Size, Vector2u Position) Compact
+    private (Vector2u Size, Vector2u Position) GetCompactBounds(IBlock?[,] blocks)
     {
-        get
-        {
-            IBlock?[,] blocks = _blocks[Rotation.Deg0];
+        int[] xIndices = Enumerable.Range(0, blocks.GetLength(0))
+            .Where(x => HasBlocks(blocks, x, Axis.X))
+            .ToArray();
 
-            int[] xIndices = Enumerable.Range(0, blocks.GetLength(0))
-                .Where(x => HasBlocks(blocks, x, Axis.X))
-                .ToArray();
+        int[] yIndices = Enumerable.Range(0, blocks.GetLength(1))
+            .Where(y => HasBlocks(blocks, y, Axis.Y))
+            .ToArray();
 
-            int[] yIndices = Enumerable.Range(0, blocks.GetLength(1))
-                .Where(y => HasBlocks(blocks, y, Axis.Y))
-                .ToArray();
+        if (xIndices.Length == 0 || yIndices.Length == 0)
+            return (new(0, 0), new(0, 0));
 
-            if (xIndices.Length == 0 || yIndices.Length == 0)
-                return (new(0, 0), new(0, 0));
-
-            return (
-                new(
-                    xIndices[^1] - xIndices[0] + 1,
-                    yIndices[^1] - yIndices[0] + 1
-                ),
-                new(xIndices[0], yIndices[0])
-            );
-        }
+        return (
+            new(
+                xIndices[^1] - xIndices[0] + 1,
+                yIndices[^1] - yIndices[0] + 1
+            ),
+            new(xIndices[0], yIndices[0])
+        );
     }
 
     private bool HasBlocks(IBlock?[,] blocks, int index, Axis axis)
@@ -99,7 +141,7 @@ public sealed partial class Board
                 return block is not null &&
                        (Level != 0 || block.Type != BlockType.Empty);
             });
-        
+
     }
 }
 
@@ -110,4 +152,3 @@ internal enum Axis
     X = 1,
     Y = 0
 }
-
