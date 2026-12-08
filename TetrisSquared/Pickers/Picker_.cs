@@ -105,4 +105,34 @@ public class Picker_<T>
             return default;
         return (T?) Activator.CreateInstance(t);
     }
+    public static bool CheckInstanceRules(T instance, Dictionary<string, Tuple<string[], Type>>? instanceRules = null)
+    {
+        if (instance == null)
+            return false;
+        if (instanceRules == null)
+            return true;
+        foreach ((string key, (string[] accepted, Type type)) in instanceRules)
+        {
+            string[] values = accepted;
+            Object? instanceValue = instance.GetType().GetProperty(key)?.GetValue(instance) ?? null;
+            if (instanceValue == null)
+                return false;
+            if (instanceValue.GetType() != type)
+                return false;
+            if (!values.Contains(Convert.ChangeType(instanceValue, type).ToString()))
+                return false;
+        }
+        return true;
+    }
+    public static T[] GetWithRule(Dictionary<string, Tuple<string[], Type>>? instanceRules = null)
+    {
+        List<T> result = [];
+        foreach (Type t in currentTypes)
+        {
+            T? instance = (T?) Activator.CreateInstance(t);
+            if (instance != null && CheckInstanceRules(instance, instanceRules))
+                result.Add(instance);
+        }
+        return [.. result];
+    }
 }

@@ -7,9 +7,7 @@ namespace DLL_Extensions.Blocks;
 public sealed class EmptyBlock : IBlock
 {
     public BlockType Type => BlockType.Empty;
-
-    public string Name => "Empty";
-
+    public bool CanPixelMap => true;
     private Color color =  Color.FromArgb(255, 57, 57, 57);
     
     public int[,] AsPixelMap()
@@ -25,8 +23,4 @@ public sealed class EmptyBlock : IBlock
             backgroundColor = color.ToRgb(),
             Character = '.'
         };
-    
-
-    public Tuple<int, int, IDrawable?>[] GetChildren() => [];
-    
 }

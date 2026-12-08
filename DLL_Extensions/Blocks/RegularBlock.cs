@@ -8,6 +8,7 @@ public sealed class RegularBlock(Color color, char character) : IBlock
 {
     public RegularBlock() : this(Color.Cyan, 'C'){}
     public BlockType Type => BlockType.Regular;
+    public bool CanPixelMap => true;
 
     public string Name => "Regular";
     

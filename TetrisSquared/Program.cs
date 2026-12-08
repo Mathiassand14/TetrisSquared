@@ -1,53 +1,49 @@
 ﻿namespace TetrisSquared;
 class Program
 {
-    internal static readonly Enum[] testt = [Axis.X, test.Y];
-
     static void Main(string[] args)
     {
-        Console.WriteLine("Hello, World!");
-        Console.WriteLine(testt[0].GetType());
-        Console.WriteLine(testt[1].GetType());
+        UI.Actions actions = new UI.Actions();
         
-        UI.PackageLoaderUI.Interractive();
-        Tetris.IBlock? block_0 = Pickers.Block.GetItemInstance() ?? throw new InvalidOperationException("Failed to get a block instance.");
-        Tetris.IBlock? block_1 = Pickers.Block.GetItemInstance() ?? throw new InvalidOperationException("Failed to get a block instance.");
-        Tetris.IBlock? block_2 = Pickers.Block.GetItemInstance() ?? throw new InvalidOperationException("Failed to get a block instance.");
-        Tetris.IBlock? block_3 = Pickers.Block.GetItemInstance() ?? throw new InvalidOperationException("Failed to get a block instance.");
-        Guid screenId_0 = UI.Manager.AddScreen();
-        Guid screenId_1 = UI.Manager.AddScreen();
-        Guid screenId_2 = UI.Manager.AddScreen();
-        Guid screenId_3 = UI.Manager.AddScreen();
-        UI.Manager.Draw(screenId_0, block_0, 1, 2);
-        UI.Manager.Draw(screenId_1, block_1, 1, 2);
-        UI.Manager.Draw(screenId_2, block_2, 1, 2);
-        UI.Manager.Draw(screenId_3, block_3, 1, 2);
-        Console.WriteLine("Press enter to exit...");
-        while (true)
+        Pickers.Piece.Init();
+        Pickers.Block.Init();
+
+        Tetris.IPiece[] pieces = Pickers.Piece.GetWithRule(); 
+        Console.WriteLine("Pieces:");
+        foreach (var piece in pieces)
         {
-            string input = UI.Manager.Input.ReadLine() ?? throw new InvalidOperationException("Failed to read input.");
-            if (input == "exit" || input == "quit" || input == "q" || string.IsNullOrWhiteSpace(input))
-            {
-                break;
-            }
-            else
-            {
-                Console.WriteLine(input);
-            }
+            Console.WriteLine(piece.Name);
+        }
+
+        Dictionary<string, Tuple<string[], Type>> OOB_rule = new Dictionary<string, Tuple<string[], Type>>
+        {
+            { "Type", new Tuple<string[], Type>([Tetris.BlockType.OOB.ToString()], typeof(Tetris.BlockType)) }
+        };
+        Tetris.IBlock[] OOB = Pickers.Block.GetWithRule(OOB_rule);
+        
+        Console.WriteLine("OOB blocks:");
+        foreach (var b in OOB)
+        {
+            Console.WriteLine(b.Type);
+        }
+
+        Dictionary<string, Tuple<string[], Type>> Empty_rule = new Dictionary<string, Tuple<string[], Type>>
+        {
+            { "Type", new Tuple<string[], Type>([Tetris.BlockType.Empty.ToString()], typeof(Tetris.BlockType)) }
+        };
+        Tetris.IBlock[] Empty = Pickers.Block.GetWithRule(Empty_rule);
+        Console.WriteLine("Empty blocks:");
+        foreach (var b in Empty)
+        {
+            Console.WriteLine(b.Type);
+        }
+        Tetris.Board board = new(pieces, pieces[0], 3, Empty[0], OOB[0], 2);
+        
+        Tetris.Render[] r = board.GetRenders;
+        Console.WriteLine("Renders:");
+        foreach (var render in r)
+        {
+            Console.WriteLine(render);
         }
     }
-}
-
-
-
-internal enum Axis
-{
-    X = 1,
-    Y = 0
-}
-
-internal enum test
-{
-    X = 1,
-    Y = 2
 }

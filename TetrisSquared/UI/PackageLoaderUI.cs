@@ -17,13 +17,11 @@ class PackageLoaderUI
         Picker.Block.Init(path);
         Picker.Piece.Init(path);
         Picker.UI.Init(path);
-        Picker.ScreenManager.Init(path);
 
         Console.WriteLine("Package Loaders Initialized.");
         Console.WriteLine($"Found {Picker.Block.Count()} Blocks.");
         Console.WriteLine($"Found {Picker.Piece.Count()} Pieces.");
         Console.WriteLine($"Found {Picker.UI.Count()} UIs.");
-        Console.WriteLine($"Found {Picker.ScreenManager.Count()} Managers.");
         Console.WriteLine("Package Loader ready.");
 
         Console.WriteLine("do you wish to filter the loaded packages? (yes/no)");
@@ -144,11 +142,6 @@ class PackageLoaderUI
                     possibilities = Picker.UI.GetGroupNames(false);
                 }
                 break;
-            case FilterTargets.Managers:
-                possibilities = setting == FilterSettings.Namespaces
-                    ? Picker.ScreenManager.GetNamespaces(false)
-                    : Picker.ScreenManager.GetGroupNames(false);
-                break;
             default:
                 throw new ArgumentOutOfRangeException();
         }
@@ -186,9 +179,6 @@ class PackageLoaderUI
                 break;
             case FilterTargets.UIs:
                 Picker.UI.LoadFromFilter(false, setting == FilterSettings.Namespaces ? filterValue : null, setting == FilterSettings.Groups ? filterValue : null);
-                break;
-            case FilterTargets.Managers:
-                Picker.ScreenManager.LoadFromFilter(false, setting == FilterSettings.Namespaces ? filterValue : null, setting == FilterSettings.Groups ? filterValue : null);
                 break;
             default:
                 throw new ArgumentOutOfRangeException();

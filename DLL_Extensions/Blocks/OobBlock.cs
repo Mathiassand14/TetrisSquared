@@ -11,7 +11,7 @@ public sealed class OobBlock : IBlock
     public string Name => "OOB";
 
     private Color color =  Color.FromArgb(255, 96, 96, 96);
-    
+    public bool CanPixelMap => true;
     public int[,] AsPixelMap()
     {
         int[,] result = new int[1, 1];

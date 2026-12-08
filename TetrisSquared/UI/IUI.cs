@@ -5,10 +5,13 @@ namespace TetrisSquared.UI;
 
 public interface IUI
 {
+    // IUI MUST:
+    /*
+       * use the static Actions class
+    */
     string Name { get; }
-
-    Task RunAsync(
-        Func<Render> getRender,
-        ConcurrentQueue<Action> actionQueue,
-        CancellationToken cancellationToken);
+    bool Alive { get; }
+    bool Destroy();
+    bool Create(Actions actions, int width = -1, int height = -1);
+    bool Draw (Render render);
 }
