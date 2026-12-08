@@ -4,6 +4,20 @@ public struct RotatePoint
 {
     private Vector2i _point;
 
+    /// <summary>Creates the nearest valid rotation point to the center of the given grid size.</summary>
+    /// <remarks>Each dimension must be 1–32768. Mixed integer/half-integer centers use the lower integer point.</remarks>
+    public RotatePoint(Vector2u size)
+    {
+        
+        if (size.X == 0 || size.Y == 0)
+            throw new ArgumentOutOfRangeException(nameof(size), size,
+                "Each dimension must be over 1");
+
+        float x = (size.X - 1) / 2f;
+        float y = (size.Y - 1) / 2f;
+        Position = size.X % 2 == size.Y % 2 ? (x, y) : (MathF.Floor(x), MathF.Floor(y));
+    }
+
     public RotatePoint(float x, float y)
     {
         Position = (x, y);
@@ -13,6 +27,7 @@ public struct RotatePoint
     {
         Position = point;
     }
+
 
     public RotatePoint(Vector2i point)
     {

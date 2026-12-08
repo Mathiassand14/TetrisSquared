@@ -18,7 +18,7 @@ public class Finder: AssemblyLoadContext
         path ??= AppContext.BaseDirectory;
         exclusion ??= [];
         Debug.WriteLine($"Searching for Types extending {targetType.Name} in: {path}");
-        string[] dllFiles = Directory.GetFiles(path, "*.dll");
+        string[] dllFiles = Directory.GetFiles(path, "*.dll", SearchOption.AllDirectories);
         List<Type> pluginTypes = [];
         for (int i = 0; i < exclusion.Count; i++)
         {
@@ -73,6 +73,6 @@ public class Finder: AssemblyLoadContext
                 Debug.WriteLine($"handled file: {dll}");
             }
         }
-        return [.. pluginTypes];
+        return [.. pluginTypes.Distinct()];
     }
 }

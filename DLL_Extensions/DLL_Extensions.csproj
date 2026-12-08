@@ -14,9 +14,27 @@
         <Compile Include="$(SourceFile)" />
     </ItemGroup>
 
+    <ItemGroup Condition="'$(BuildPerFile)' == 'true' and '$(AssemblyName)' == 'UI_example'">
+        <EmbeddedResource Include="UI/terminal-client.py" LogicalName="DLL_Extensions.UI.terminal-client.py" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(IncludeBlockReferences)' == 'true'">
+        <_BlockReferenceSource Include="$(MSBuildProjectDirectory)/Blocks/**/*.cs" />
+        <Reference Include="@(_BlockReferenceSource->'$(BlockOutputDirectory)%(RecursiveDir)%(Filename).dll')" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(IncludeUiReferences)' == 'true'">
+        <_UiReferenceSource Include="$(MSBuildProjectDirectory)/UI/**/*.cs" />
+        <Reference Include="@(_UiReferenceSource->'$(UiOutputDirectory)%(RecursiveDir)%(Filename).dll')" />
+    </ItemGroup>
+
     <ItemGroup>
                 <ProjectReference Include="..\TetrisSquared\TetrisSquared.csproj"
-                                                    GlobalPropertiesToRemove="BuildPerFile;SourceFile;AssemblyName;BaseIntermediateOutputPath;MSBuildProjectExtensionsPath;OutputPath;AppendTargetFrameworkToOutputPath" />
+                                                    GlobalPropertiesToRemove="BuildPerFile;SourceFile;AssemblyName;BaseIntermediateOutputPath;MSBuildProjectExtensionsPath;OutputPath;AppendTargetFrameworkToOutputPath;IncludeBlockReferences;BlockOutputDirectory;IncludeUiReferences;UiOutputDirectory" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="UI\" />
     </ItemGroup>
 
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
@@ -27,12 +45,37 @@
     </PropertyGroup>
 
     <Target Name="BuildIndividualLibraries">
+        <PropertyGroup>
+            <_BlockOutputDirectory>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutputPath)', 'Blocks'))</_BlockOutputDirectory>
+            <_UiOutputDirectory>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutputPath)', 'UI'))</_UiOutputDirectory>
+        </PropertyGroup>
+        <ItemGroup>
+            <_BlockSource Include="@(Compile)"
+                          Condition="$([System.String]::Copy('%(Compile.Identity)').Replace('\', '/').StartsWith('Blocks/'))" />
+            <_UiSource Include="@(Compile)"
+                       Condition="$([System.String]::Copy('%(Compile.Identity)').Replace('\', '/').StartsWith('UI/'))" />
+            <_ManagerSource Include="@(Compile)"
+                            Condition="$([System.String]::Copy('%(Compile.Identity)').Replace('\', '/').StartsWith('ScreenManagers/'))" />
+            <_OtherSource Include="@(Compile)" Exclude="@(_BlockSource);@(_UiSource);@(_ManagerSource)" />
+        </ItemGroup>
         <Message Condition="'@(Compile)' == ''" Importance="high"
                  Text="No C# source files found. Add .cs files to DLL_Extensions to build individual DLLs." />
         <MSBuild Projects="$(MSBuildProjectFullPath)"
                  Targets="Build"
-                 Condition="'@(Compile)' != ''"
-                 Properties="BuildPerFile=true;SourceFile=%(Compile.FullPath);AssemblyName=%(Compile.Filename);BaseIntermediateOutputPath=$(MSBuildProjectDirectory)/obj/per-file/%(Compile.RecursiveDir)%(Compile.Filename)/;MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath);OutputPath=$(OutputPath)%(Compile.RecursiveDir);AppendTargetFrameworkToOutputPath=false" />
+                 Condition="'@(_BlockSource)' != ''"
+                 Properties="BuildPerFile=true;SourceFile=%(_BlockSource.FullPath);AssemblyName=%(_BlockSource.Filename);BaseIntermediateOutputPath=$(MSBuildProjectDirectory)/obj/per-file/%(_BlockSource.RecursiveDir)%(_BlockSource.Filename)/;MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath);OutputPath=$(OutputPath)%(_BlockSource.RecursiveDir);AppendTargetFrameworkToOutputPath=false" />
+        <MSBuild Projects="$(MSBuildProjectFullPath)"
+                 Targets="Build"
+                 Condition="'@(_UiSource)' != ''"
+                 Properties="BuildPerFile=true;SourceFile=%(_UiSource.FullPath);AssemblyName=%(_UiSource.Filename);BaseIntermediateOutputPath=$(MSBuildProjectDirectory)/obj/per-file/%(_UiSource.RecursiveDir)%(_UiSource.Filename)/;MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath);OutputPath=$(OutputPath)%(_UiSource.RecursiveDir);AppendTargetFrameworkToOutputPath=false;IncludeBlockReferences=true;BlockOutputDirectory=$(_BlockOutputDirectory)" />
+        <MSBuild Projects="$(MSBuildProjectFullPath)"
+                 Targets="Build"
+                 Condition="'@(_OtherSource)' != ''"
+                 Properties="BuildPerFile=true;SourceFile=%(_OtherSource.FullPath);AssemblyName=%(_OtherSource.Filename);BaseIntermediateOutputPath=$(MSBuildProjectDirectory)/obj/per-file/%(_OtherSource.RecursiveDir)%(_OtherSource.Filename)/;MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath);OutputPath=$(OutputPath)%(_OtherSource.RecursiveDir);AppendTargetFrameworkToOutputPath=false;IncludeBlockReferences=true;BlockOutputDirectory=$(_BlockOutputDirectory)" />
+        <MSBuild Projects="$(MSBuildProjectFullPath)"
+                 Targets="Build"
+                 Condition="'@(_ManagerSource)' != ''"
+                 Properties="BuildPerFile=true;SourceFile=%(_ManagerSource.FullPath);AssemblyName=%(_ManagerSource.Filename);BaseIntermediateOutputPath=$(MSBuildProjectDirectory)/obj/per-file/%(_ManagerSource.RecursiveDir)%(_ManagerSource.Filename)/;MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath);OutputPath=$(OutputPath)%(_ManagerSource.RecursiveDir);AppendTargetFrameworkToOutputPath=false;IncludeBlockReferences=true;BlockOutputDirectory=$(_BlockOutputDirectory);IncludeUiReferences=true;UiOutputDirectory=$(_UiOutputDirectory)" />
     </Target>
 
     <Target Name="CleanIndividualLibraries">

@@ -45,7 +45,7 @@ public struct FormatedChar
     public static string ForegroundAnsi(FormatedChar fc)
     {
         if (fc.forgroundColor == null || fc.forgroundColor.Length != 3)
-        throw new ArgumentException("Foreground color must have 3 elements (RGB).");
+            throw new ArgumentException("Foreground color must have 3 elements (RGB).");
         return AnsiForeground
             .Replace("<R>", fc.forgroundColor[0].ToString())
             .Replace("<G>", fc.forgroundColor[1].ToString())
@@ -54,7 +54,7 @@ public struct FormatedChar
     public static string BackgroundAnsi(FormatedChar fc)
     {
         if (fc.backgroundColor == null || fc.backgroundColor.Length != 3)
-        throw new ArgumentException("Background color must have 3 elements (RGB).");
+            throw new ArgumentException("Background color must have 3 elements (RGB).");
         return AnsiBackground
             .Replace("<R>", fc.backgroundColor[0].ToString())
             .Replace("<G>", fc.backgroundColor[1].ToString())

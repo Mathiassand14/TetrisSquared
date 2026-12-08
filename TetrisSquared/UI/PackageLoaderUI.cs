@@ -5,14 +5,25 @@ class PackageLoaderUI
 {
     public static void Interractive()
     {
-        Picker.Block.Init();
-        Picker.Piece.Init();
-        Picker.UI.Init();
+        var output = new DirectoryInfo(AppContext.BaseDirectory);
+
+        string path = Path.GetFullPath(Path.Combine(
+            output.FullName,
+            "..", "..", "..", "..",
+            "DLL_Extensions", "bin",
+            output.Parent!.Name, // Debug or Release
+            output.Name         // net10.0
+        ));
+        Picker.Block.Init(path);
+        Picker.Piece.Init(path);
+        Picker.UI.Init(path);
+        Picker.ScreenManager.Init(path);
 
         Console.WriteLine("Package Loaders Initialized.");
         Console.WriteLine($"Found {Picker.Block.Count()} Blocks.");
         Console.WriteLine($"Found {Picker.Piece.Count()} Pieces.");
         Console.WriteLine($"Found {Picker.UI.Count()} UIs.");
+        Console.WriteLine($"Found {Picker.ScreenManager.Count()} Managers.");
         Console.WriteLine("Package Loader ready.");
 
         Console.WriteLine("do you wish to filter the loaded packages? (yes/no)");
@@ -39,7 +50,8 @@ class PackageLoaderUI
     {
         Blocks,
         Pieces,
-        UIs
+        UIs,
+        Managers
     }
     private enum FilterSettings
     {
@@ -48,7 +60,7 @@ class PackageLoaderUI
     }
     private static void FilterInteractive()
     {
-        Console.WriteLine("what do you wish to filter? (blocks/pieces/uis)");
+        Console.WriteLine("what do you wish to filter? (blocks/pieces/uis/managers)");
 
         FilterTargets target = FilterTargets.Blocks;
         while(true){
@@ -68,9 +80,14 @@ class PackageLoaderUI
                 target = FilterTargets.UIs;
                 break;
             }
+            else if (new[] { "manager", "managers", "screenmanager", "screenmanagers", "m" }.Contains(response.Trim().ToLower()))
+            {
+                target = FilterTargets.Managers;
+                break;
+            }
             else
             {
-                Console.WriteLine("Please answer 'blocks', 'pieces' or 'uis'.");
+                Console.WriteLine("Please answer 'blocks', 'pieces', 'uis' or 'managers'.");
             }
         }
         Console.WriteLine($"do you wish to filter by groups for namespaces (came together) or groups (designed together)?");
@@ -127,6 +144,11 @@ class PackageLoaderUI
                     possibilities = Picker.UI.GetGroupNames(false);
                 }
                 break;
+            case FilterTargets.Managers:
+                possibilities = setting == FilterSettings.Namespaces
+                    ? Picker.ScreenManager.GetNamespaces(false)
+                    : Picker.ScreenManager.GetGroupNames(false);
+                break;
             default:
                 throw new ArgumentOutOfRangeException();
         }
@@ -164,6 +186,9 @@ class PackageLoaderUI
                 break;
             case FilterTargets.UIs:
                 Picker.UI.LoadFromFilter(false, setting == FilterSettings.Namespaces ? filterValue : null, setting == FilterSettings.Groups ? filterValue : null);
+                break;
+            case FilterTargets.Managers:
+                Picker.ScreenManager.LoadFromFilter(false, setting == FilterSettings.Namespaces ? filterValue : null, setting == FilterSettings.Groups ? filterValue : null);
                 break;
             default:
                 throw new ArgumentOutOfRangeException();

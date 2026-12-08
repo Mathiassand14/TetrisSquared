@@ -74,7 +74,7 @@ public class Picker_<T>
                 Debug.WriteLine($"TypeFilter {{{t.Name}}}: Namespace {t.Namespace} not {nameSpace}");
                 continue;
             }
-            if (GroupName != null && !GroupName.Equals(GetGroupName(t)))
+            if (GroupName != null && !GroupName.Equals(GetGroupName(t) ?? "None"))
             {
                 Debug.WriteLine($"TypeFilter {{{t.Name}}}: group name {GetGroupName(t)} not {GroupName}");
                 continue;
@@ -87,17 +87,20 @@ public class Picker_<T>
         if (replaceLoaded)
             loadedTypes = filterdTypes.ToArray();
         else
-            loadedTypes = (loadedTypes ?? []).Concat(filterdTypes).ToArray();
+            loadedTypes = (loadedTypes ?? []).Concat(filterdTypes).Distinct().ToArray();
         return true;
     }
     public static T? GetItemInstance(int index = -1)
     {
+        Type[] types = currentTypes;
+        if (types.Length == 0)
+            return default;
         if (index == -1)
-            index = new Random().Next(0, currentTypes?.Length ?? 0);
-        else if (index < 0 || index >= (currentTypes?.Length ?? 0))
+            index = new Random().Next(0, types.Length);
+        else if (index < 0 || index >= types.Length)
             return default;
         
-        Type? t = currentTypes?[index];
+        Type? t = types[index];
         if (t == null)
             return default;
         return (T?) Activator.CreateInstance(t);
