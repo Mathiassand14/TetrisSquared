@@ -26,5 +26,4 @@ public sealed class OobBlock : IBlock
             Character = '-'
         };
     
-    public Tuple<int, int, IDrawable?>[] GetChildren() => [];
 }

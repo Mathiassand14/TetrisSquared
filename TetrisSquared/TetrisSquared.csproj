@@ -12,8 +12,4 @@
       <Folder Include="Tetris\Pickers\" />
     </ItemGroup>
 
-    <ItemGroup>
-      <PackageReference Include="CommunityToolkit.HighPerformance" Version="8.4.2" />
-    </ItemGroup>
-
 </Project>

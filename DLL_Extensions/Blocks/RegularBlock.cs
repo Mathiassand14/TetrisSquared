@@ -26,5 +26,5 @@ public sealed class RegularBlock(Color color, char character) : IBlock
             Character = character
         };
 
-    public Tuple<int, int, IDrawable?>[] GetChildren() => [];
+
 }

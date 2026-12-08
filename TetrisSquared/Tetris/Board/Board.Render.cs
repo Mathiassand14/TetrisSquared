@@ -1,25 +1,26 @@
-using CommunityToolkit.HighPerformance;
-
 namespace TetrisSquared.Tetris;
 
 public sealed partial class Board
 {
-    public Render[] GetRenders =>
-    [ GetRender, .._piece?.GetRenders ?? []];
+    private Render _render = new Render();
+    public Render[] UpdateRenders() =>
+        
+    [ UpdateRender(), .._piece?.UpdateRenders() ?? []];
 
-    private Render GetRender =>
-        new(
-            new ReadOnlyMemory2D<IBlock?>(CombinedPlayfield),
-            Level,
-            _heldPiece?.CompactBlocks,
-            _nextPieces.Select(piece => piece?.CompactBlocks).ToArray(),
-            Name,
-            IsDone,
-            !IsDone && _piece is { IsDone: true },
-            HoldAvailable,
-            ChunkSize,
-            _piecePosition
-        );
+    private Render UpdateRender()
+    { 
+        _render.Blocks = GetCompactBoard;
+        _render.Level = Level;
+        _render.Hold = _heldPiece?.CompactBlocks;
+        _render.NextPieces = [.. _nextPieces.Select(piece => piece?.CompactBlocks)];
+        _render.Name = Name;
+        _render.IsDone = IsDone;
+        _render.IsActive = !IsDone && _piece is { IsDone: true };
+        _render.HoldAvailable = HoldAvailable;
+        _render.ChunkSize = ChunkSize;
+        _render.PiecePosition = _piecePosition;
+        return _render;
+    }
 
     private IBlock?[,] CombinedBlocks
     {
@@ -68,13 +69,15 @@ public sealed partial class Board
     {
         get
         {
-            ReadOnlySpan2D<IBlock?> compacted = CompactBlocks.Span;
-            ushort largestPiece = LargestPiece;
-
-            Span2D<IBlock?> destination = new IBlock?[compacted.Height, compacted.Width + largestPiece];
-            destination[..,..largestPiece].Fill(_oobBlock);
-            compacted.CopyTo(destination[.., largestPiece..]);
-            return destination.ToArray();
+            IBlock?[,] compacted = CompactBlocks;
+            int width = compacted.GetLength(0);
+            int height = compacted.GetLength(1);
+            int padding = LargestPiece;
+            var destination = new IBlock?[width, height + padding];
+            for (int x = 0; x < width; x++)
+                for (int y = 0; y < height + padding; y++)
+                    destination[x, y] = y < padding ? _oobBlock : compacted[x, y - padding];
+            return destination;
         }
     }
 
@@ -85,24 +88,18 @@ public sealed partial class Board
             x.Blocks.GetLength(1)
         }).Max();
 
-    private ReadOnlyMemory2D<IBlock?> CompactBlocks
+    private IBlock?[,] CompactBlocks
     {
         get
         {
             IBlock?[,] combined = CombinedBlocks;
             (Vector2u size, Vector2u position) = GetCompactBounds(combined);
 
-            if (size.X == 0 || size.Y == 0)
-                return ReadOnlyMemory2D<IBlock?>.Empty;
-
-            ReadOnlyMemory2D<IBlock?> blocks = combined;
-
-            return blocks.Slice(
-                position.X,
-                position.Y,
-                size.X,
-                size.Y
-            );
+            var compacted = new IBlock?[size.X, size.Y];
+            for (int x = 0; x < size.X; x++)
+                for (int y = 0; y < size.Y; y++)
+                    compacted[x, y] = combined[position.X + x, position.Y + y];
+            return compacted;
         }
     }
 

@@ -40,11 +40,32 @@ class Program
         }
         Tetris.Board board = new(pieces, pieces[0], 3, Empty[0], OOB[0], 2);
         
-        Tetris.Render[] r = board.GetRenders;
+        Tetris.Render[] r = board.UpdateRenders();
         Console.WriteLine("Renders:");
         foreach (var render in r)
         {
             Console.WriteLine(render);
+        }
+
+        bool pause = false;
+        bool quit = false;
+
+        actions.Down += board.Down;
+        actions.Left += board.Left;
+        actions.Right += board.Right;
+        actions.Hold +=  board.Hold;
+        actions.Drop += board.Drop;
+        actions.PlaceHere += board.PlaceHere;
+        actions.RotateLeft += board.RotateLeft;
+        actions.RotateRight += board.RotateRight;
+        actions.Pause += () => { pause = !pause; };
+        actions.Quit += () => { quit = false; };
+        actions.Save += () => { };
+        actions.Load += () => { };
+
+        while (!quit)
+        {
+            
         }
 
     }

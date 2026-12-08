@@ -1,8 +1,6 @@
-using CommunityToolkit.HighPerformance;
-
 namespace TetrisSquared.Tetris;
 
-public readonly struct Render(
+public sealed class Render(
     IBlock?[,] blocks,
     ushort level,
     IBlock?[,]? hold,
@@ -14,14 +12,16 @@ public readonly struct Render(
     ushort chunkSize = 1,
     Vector2i piecePosition = default)
 {
-    public readonly IBlock?[,] Blocks = blocks;
-    public readonly IBlock?[,]? Hold = hold;
-    public readonly IBlock?[,]?[] NextPieces = nextPieces;
-    public readonly ushort Level = level;
-    public readonly string Name = name;
-    public readonly bool IsDone = isDone;
-    public readonly bool IsActive = isActive;
-    public readonly bool HoldAvailable = holdAvailable;
-    public readonly ushort ChunkSize = chunkSize;
-    public readonly Vector2i PiecePosition = piecePosition;
+    public Render() : this(new IBlock?[0, 0], 0, null, []) { }
+
+    public IBlock?[,] Blocks { get; internal set; } = blocks;
+    public IBlock?[,]? Hold { get; internal set; } = hold;
+    public IBlock?[,]?[] NextPieces { get; internal set; } = nextPieces;
+    public ushort Level { get; internal set; } = level;
+    public string Name { get; internal set; } = name;
+    public bool IsDone { get; internal set; } = isDone;
+    public bool IsActive { get; internal set; } = isActive;
+    public bool HoldAvailable { get; internal set; } = holdAvailable;
+    public ushort ChunkSize { get; internal set; } = chunkSize;
+    public Vector2i PiecePosition { get; internal set; } = piecePosition;
 }

@@ -1,11 +1,13 @@
 using TetrisSquared.UI;
 namespace TetrisSquared.Tetris;
 
-public interface IBlock : IDrawable
+public interface IBlock
 {
-    BlockType Type { get; }
-    int[,] IDrawable.AsPixelMap()
+    public BlockType Type { get; }
+    public int[,] AsPixelMap()
     {
         throw new NotImplementedException();
     }
+    public bool CanPixelMap { get; }
+    public FormatedChar AsChar();
 }

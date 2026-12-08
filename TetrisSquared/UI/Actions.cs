@@ -15,7 +15,8 @@ public class Actions
     public  event Action? Pause;
     public  event Action? Quit;
     public  event Action? Save;
-    public void TriggerLeft(bool fineMovement = false)
+    public event Action? Load;
+        public void TriggerLeft(bool fineMovement = false)
     {
         lock (mutex){
             Left?.Invoke(fineMovement);
@@ -73,6 +74,12 @@ public class Actions
     {
         lock (mutex){
             Save?.Invoke();
+        }
+    }
+    public void TriggerLoad()
+    {
+        lock (mutex){
+            Load?.Invoke();
         }
     }
     public void TriggerPlaceHere()
