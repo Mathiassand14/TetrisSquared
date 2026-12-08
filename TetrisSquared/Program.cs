@@ -5,6 +5,7 @@ class Program
     {
         UI.Actions actions = new UI.Actions();
         
+        Pickers.UI.Init();
         Pickers.Piece.Init();
         Pickers.Block.Init();
 
@@ -45,5 +46,6 @@ class Program
         {
             Console.WriteLine(render);
         }
+
     }
 }

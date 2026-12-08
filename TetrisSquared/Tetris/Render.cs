@@ -3,10 +3,10 @@ using CommunityToolkit.HighPerformance;
 namespace TetrisSquared.Tetris;
 
 public readonly struct Render(
-    ReadOnlyMemory2D<IBlock?> blocks,
+    IBlock?[,] blocks,
     ushort level,
-    ReadOnlyMemory2D<IBlock?>? hold,
-    ReadOnlyMemory2D<IBlock?>?[] nextPieces,
+    IBlock?[,]? hold,
+    IBlock?[,]?[] nextPieces,
     string name = "",
     bool isDone = false,
     bool isActive = false,
@@ -14,9 +14,9 @@ public readonly struct Render(
     ushort chunkSize = 1,
     Vector2i piecePosition = default)
 {
-    public readonly ReadOnlyMemory2D<IBlock?> Blocks = blocks;
-    public readonly ReadOnlyMemory2D<IBlock?>? Hold = hold;
-    public readonly ReadOnlyMemory2D<IBlock?>?[] NextPieces = nextPieces;
+    public readonly IBlock?[,] Blocks = blocks;
+    public readonly IBlock?[,]? Hold = hold;
+    public readonly IBlock?[,]?[] NextPieces = nextPieces;
     public readonly ushort Level = level;
     public readonly string Name = name;
     public readonly bool IsDone = isDone;
