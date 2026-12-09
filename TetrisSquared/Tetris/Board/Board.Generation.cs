@@ -28,7 +28,7 @@ public sealed partial class Board
 
         IPiece piece = _posiblePieces[Random.Shared.Next(_posiblePieces.Length)];
         return new Board(_posiblePieces, piece, (ushort)(Level - 1),
-            _emptyBlock, _oobBlock, (ushort)_nextPieces.Length)
+            _emptyBlock, _oobBlock, (ushort)_nextPieces.Length,GravityStrength)
         {
             Parent = this
         };

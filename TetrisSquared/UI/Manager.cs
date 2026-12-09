@@ -44,6 +44,21 @@ static class Manager
             return false;
         return screen.Draw(render);
     }
+
+    public static bool Draw(Render[] renders)
+    {
+        lock (screens)
+        {
+            Guid[] ids = screens.Where(screen => screen.Value is not null)
+                .Select(screen => screen.Key).ToArray();
+            if (ids.Length != renders.Length)
+                return false;
+
+            return ids.Select((id, index) => Draw(id, renders[index]))
+                .ToArray()
+                .All(success => success);
+        }
+    }
     /**
         return true when screen nolonger alive or does not exist.
     */
@@ -59,5 +74,16 @@ static class Manager
         lock (screens)
             screens[id] = null;
         return true;
+    }
+
+    public static bool Destroy()
+    {
+        lock (screens)
+        {
+            return screens.Keys.ToList()
+                .Select(Destroy)
+                .ToArray()
+                .All(success => success);
+        }
     }
 }

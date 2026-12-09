@@ -91,10 +91,10 @@ public sealed partial class Board
         }
     }
 
-    private bool TryMove(Vector2i offset, bool fineMovement = false)
+    private bool TryMove(Vector2i offset, ushort moveCount = 1, bool fineMovement = false)
     {
         Board piece = Piece;
-        int distance = fineMovement ? 1 : ChunkSize;
+        int distance = fineMovement ? moveCount : ChunkSize * moveCount;
         Vector2i start = _piecePosition;
         for (int step = 0; step < distance; step++)
         {
@@ -169,6 +169,31 @@ public sealed partial class Board
         }
 
         return true;
+    }
+
+    public void Update()
+    {
+        double elapsedTime = _timer.Elapsed.TotalSeconds;
+        _timer.Restart();
+        Gravity(elapsedTime);
+        UpdateRenders();
+    }
+
+    private double _gravityProgress;
+    
+    private void Gravity(double elapsedTime)
+    {
+        if (!IsDone && _piece is { IsDone: true })
+        { 
+            _gravityProgress += GravityStrength * elapsedTime * ChunkSize;
+            ushort blocksToMove = (ushort)_gravityProgress;
+            _gravityProgress %= 1;
+            if (blocksToMove == 0 || TryMove(new Vector2i(0, 1), blocksToMove, true)) 
+                return;
+            TryPlacePiece();
+            _gravityProgress = 0;
+        }
+        else _piece?.Gravity(elapsedTime);
     }
 
 }

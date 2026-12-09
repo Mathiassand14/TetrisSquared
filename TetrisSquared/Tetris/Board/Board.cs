@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 
 namespace TetrisSquared.Tetris;
 
@@ -19,21 +20,26 @@ public sealed partial class Board
     private Board? _heldPiece;
     private Vector2i _piecePosition;
     private bool _holdAvailable = true;
-
+    
+    private readonly Stopwatch _timer = Stopwatch.StartNew();
+    
     public Board(
         IPiece[] posiblePieces,
         IPiece piece,
         ushort level,
         IBlock emptyBlock,
         IBlock oobBlock,
-        ushort nextPiecesCount)
+        ushort nextPiecesCount,
+        float  gravityStrength)
     {
         var resizedPiece = ResizePiece(piece, level, emptyBlock, oobBlock);
 
         _posiblePieces = posiblePieces;
         _emptyBlock = emptyBlock;
         _oobBlock = oobBlock;
+        GravityStrength = gravityStrength;
         Level = level;
+        
         IsDone = level == 0;
         _nextPieces = new Board?[nextPiecesCount];
 
@@ -55,6 +61,7 @@ public sealed partial class Board
     public Board? Parent { get; private init; }
 
     private ushort Level { get; }
+    public float GravityStrength { get; }
 
     public ushort ChunkSize => Level == 0 ? (ushort)1 : ResizeMultiplier((ushort)(Level - 1));
 

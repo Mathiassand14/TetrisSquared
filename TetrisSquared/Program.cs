@@ -38,7 +38,11 @@ class Program
         {
             Console.WriteLine(b.Type);
         }
-        Tetris.Board board = new(pieces, pieces[0], 3, Empty[0], OOB[0], 2);
+        
+        //manager here
+        
+        
+        Tetris.Board board = new(pieces, pieces[0], 3, Empty[0], OOB[0], 2,1);
         
         Tetris.Render[] r = board.UpdateRenders();
         Console.WriteLine("Renders:");
@@ -50,14 +54,16 @@ class Program
         bool pause = false;
         bool quit = false;
 
-        actions.Down += board.Down;
-        actions.Left += board.Left;
-        actions.Right += board.Right;
-        actions.Hold +=  board.Hold;
-        actions.Drop += board.Drop;
-        actions.PlaceHere += board.PlaceHere;
-        actions.RotateLeft += board.RotateLeft;
-        actions.RotateRight += board.RotateRight;
+        
+        
+        actions.Down += WhenPlaying<bool>(board.Down, () => pause);
+        actions.Left += WhenPlaying<bool>(board.Left, () => pause);
+        actions.Right += WhenPlaying<bool>(board.Right, () => pause);
+        actions.Hold +=  WhenPlaying(board.Hold, () => pause);
+        actions.Drop += WhenPlaying(board.Drop, () => pause);
+        actions.PlaceHere += WhenPlaying(board.PlaceHere, () => pause);
+        actions.RotateLeft += WhenPlaying(board.RotateLeft, () => pause);
+        actions.RotateRight += WhenPlaying(board.RotateRight, () => pause);
         actions.Pause += () => { pause = !pause; };
         actions.Quit += () => { quit = false; };
         actions.Save += () => { };
@@ -65,8 +71,32 @@ class Program
 
         while (!quit)
         {
-            
+            if (pause) { }
+            else
+            {
+                board.Update();
+                // Manager.Draw(r)
+            }
         }
+        // Manager.Destroy
 
+    }
+    
+    static Action WhenPlaying(Action action, Func<bool> isPaused)
+    {
+        return () =>
+        {
+            if (!isPaused())
+                action();
+        };
+    }
+
+    static Action<T> WhenPlaying<T>(Action<T> action, Func<bool> isPaused)
+    {
+        return value =>
+        {
+            if (!isPaused())
+                action(value);
+        };
     }
 }

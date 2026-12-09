@@ -8,11 +8,11 @@ public sealed partial class Board
 
     public void Down() => Down(false);
 
-    public void Left(bool fineMovement) => HandleAction(board => board.TryMove(new Vector2i(-1, 0), fineMovement));
+    public void Left(bool fineMovement) => HandleAction(board => board.TryMove(new Vector2i(-1, 0),fineMovement: fineMovement));
 
-    public void Right(bool fineMovement) => HandleAction(board => board.TryMove(new Vector2i(1, 0), fineMovement));
+    public void Right(bool fineMovement) => HandleAction(board => board.TryMove(new Vector2i(1, 0), fineMovement: fineMovement));
 
-    public void Down(bool fineMovement) => HandleAction(board => board.TryMove(new Vector2i(0, 1), fineMovement));
+    public void Down(bool fineMovement) => HandleAction(board => board.TryMove(new Vector2i(0, 1), fineMovement: fineMovement));
 
     public void RotateRight() => HandleAction(board => board.TryRotate(RotationDirection.Clockwise));
 
