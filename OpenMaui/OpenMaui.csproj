@@ -1,0 +1,77 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>OpenMaui</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- Enable XAML compilation -->
+    <EnableDefaultXamlItems>true</EnableDefaultXamlItems>
+  </PropertyGroup>
+  
+  <ItemGroup>
+    <ProjectReference Include="../TetrisSquared/TetrisSquared.csproj" />
+  </ItemGroup>
+  
+    <!-- The plain (net10.0) target is the Linux app wherever it is built, so it also builds on
+       Windows, in Visual Studio (run it there with the WSL launch profile). Without this,
+       OpenMaui decides by the machine the build runs on. -->
+  <PropertyGroup Condition="'$(TargetFramework)' != '' And !$(TargetFramework.Contains('-'))">
+    <OpenMauiLinux>true</OpenMauiLinux>
+  </PropertyGroup>
+
+  <!-- Linux publishes are compiled ahead of time (ReadyToRun): the app starts faster, since MAUI,
+       OpenMaui and app code is not JIT-compiled on first use (the publish is larger). Set here, in
+       the project, so restore downloads the ReadyToRun compiler. Remove it to publish IL only. -->
+  <PropertyGroup Condition="!$(TargetFramework.Contains('-'))">
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- OpenMaui: UseLinux() stub (safe no-op on non-Linux platforms) -->
+    <PackageReference Include="OpenMaui.Hosting" Version="10.0.*" />
+    <!-- OpenMaui: Full Linux platform (handlers, services, rendering), for the Linux (plain
+         net10.0) target only. It also sets that target's linux-x64/linux-arm64 runtime
+         identifiers. Add net10.0-android and the other MAUI targets to TargetFrameworks as in
+         any MAUI app: they build with MAUI as usual and never get the Linux platform. -->
+    <PackageReference Include="OpenMaui.Controls.Linux" Version="10.0.*" Condition="!$(TargetFramework.Contains('-'))" />
+
+    <!-- Core MAUI packages (includes XAML support) -->
+    <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.*" />
+    <PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.*" />
+  </ItemGroup>
+
+  <!-- Linux platform files: only compiled for the Linux target (the other targets have their
+       own entry points under Platforms/, as in any MAUI app). -->
+  <ItemGroup Condition="$(TargetFramework.Contains('-'))">
+    <Compile Remove="Platforms\Linux\**" />
+    <None Remove="Platforms\Linux\**" />
+  </ItemGroup>
+
+  <!-- XAML Files -->
+  <ItemGroup>
+    <MauiXaml Update="**/*.xaml" />
+  </ItemGroup>
+
+  <!--
+    Resources. MAUI item types (MauiFont, MauiImage) get processed for fonts and
+    image assets. The .xaml files under Resources/Styles are already embedded by
+    the XAML compiler via MauiXaml — a blanket EmbeddedResource glob over
+    Resources/** would re-embed them under the same manifest resource ID and
+    cause CS1508 ("resource identifier already used").
+  -->
+  <ItemGroup>
+    <MauiFont Include="Resources\Fonts\*" />
+    <MauiImage Include="Resources\Images\*" Exclude="Resources\Images\*.md;Resources\Images\.gitkeep" />
+  </ItemGroup>
+
+  <!-- Packaging for distribution: package this app as a Linux AppImage with
+       `dotnet tool install -g OpenMaui.AppImage` then
+       `openmaui-appimage -p .`
+       (single-dash forms: an XML comment may not contain a double hyphen).
+       Full guide (options, CI, signing, host-dependency checks) — intended for
+       humans and AI assistants alike:
+       https://github.com/open-maui/appimage/blob/main/docs/PACKAGING-GUIDE.md -->
+</Project>
