@@ -1,17 +1,20 @@
-﻿namespace TetrisSquared;
+﻿using System.Diagnostics;
+
+namespace TetrisSquared;
 class Program
 {
     static void Main(string[] args)
     {
+        Console.WriteLine("Starting TetrisSquared...");
         UI.Actions actions = new UI.Actions();
         
         UI.PackageLoaderUI.Interractive();
 
         Tetris.IPiece[] pieces = Pickers.Piece.GetWithRule(); 
-        Console.WriteLine("Pieces:");
+        Debug.WriteLine("Pieces:");
         foreach (var piece in pieces)
         {
-            Console.WriteLine(piece.Name);
+            Debug.WriteLine(piece.Name);
         }
 
         Dictionary<string, Tuple<string[], Type>> OOB_rule = new Dictionary<string, Tuple<string[], Type>>
@@ -20,10 +23,10 @@ class Program
         };
         Tetris.IBlock[] OOB = Pickers.Block.GetWithRule(OOB_rule);
         
-        Console.WriteLine("OOB blocks:");
+        Debug.WriteLine("OOB blocks:");
         foreach (var b in OOB)
         {
-            Console.WriteLine(b.Type);
+            Debug.WriteLine(b.Type);
         }
 
         Dictionary<string, Tuple<string[], Type>> Empty_rule = new Dictionary<string, Tuple<string[], Type>>
@@ -31,16 +34,17 @@ class Program
             { "Type", new Tuple<string[], Type>([Tetris.BlockType.Empty.ToString()], typeof(Tetris.BlockType)) }
         };
         Tetris.IBlock[] Empty = Pickers.Block.GetWithRule(Empty_rule);
-        Console.WriteLine("Empty blocks:");
+        Debug.WriteLine("Empty blocks:");
         foreach (var b in Empty)
         {
-            Console.WriteLine(b.Type);
+            Debug.WriteLine(b.Type);
         }
         
+        Debug.WriteLine("UIs:");
         UI.IUI[] UIs = Pickers.UI.GetWithRule();
         foreach (var ui in UIs)
         {
-            Console.WriteLine(ui.Name);
+            Debug.WriteLine(ui.Name);
         }
         
         
@@ -49,10 +53,17 @@ class Program
 
         var r = board.Renders;
 
-        Console.WriteLine("Renders:");
-        foreach (var render in r)
+        Debug.WriteLine("Renders:");
+        if (r is null)
         {
-            Console.WriteLine(render);
+            Debug.WriteLine("No renders available.");
+        }
+        else
+        {
+            foreach (var render in r)
+            {
+                Debug.WriteLine(render);
+            }
         }
 
         bool pause = false;
