@@ -5,15 +5,7 @@ class PackageLoaderUI
 {
     public static void Interractive()
     {
-        var output = new DirectoryInfo(AppContext.BaseDirectory);
-
-        string path = Path.GetFullPath(Path.Combine(
-            output.FullName,
-            "..", "..", "..", "..",
-            "DLL_Extensions", "bin",
-            output.Parent!.Name, // Debug or Release
-            output.Name         // net10.0
-        ));
+        string path = ResolvePluginDirectory(AppContext.BaseDirectory);
         Picker.Block.Init(path);
         Picker.Piece.Init(path);
         Picker.UI.Init(path);
@@ -44,6 +36,23 @@ class PackageLoaderUI
             }
         }
     }
+
+    internal static string ResolvePluginDirectory(string baseDirectory)
+    {
+        var output = new DirectoryInfo(Path.GetFullPath(baseDirectory));
+        if (!output.Exists)
+            throw new DirectoryNotFoundException($"Application output directory '{output.FullName}' does not exist.");
+
+        // Project output sits below <repository>/<project>/bin; include sibling plugin projects.
+        for (DirectoryInfo? directory = output.Parent; directory != null; directory = directory.Parent)
+        {
+            if (directory is { Name: "bin", Parent.Parent: { } repository })
+                return repository.FullName;
+        }
+
+        return output.FullName;
+    }
+
     private enum FilterTargets
     {
         Blocks,
