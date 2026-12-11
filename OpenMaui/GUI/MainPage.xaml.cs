@@ -29,6 +29,21 @@ public partial class MainPage : ContentPage
         this.rows = rows;
         BoardView.WidthRequest = columns * (double)cellSize;
         BoardView.HeightRequest = rows * (double)cellSize;
+        UpdateBoardSize();
+        BoardView.Invalidate();
+    }
+
+    private void OnBoardAreaSizeChanged(object sender, EventArgs e) => UpdateBoardSize();
+
+    private void UpdateBoardSize()
+    {
+        if (columns == 0 || rows == 0 || BoardArea.Width <= 0 || BoardArea.Height <= 0)
+            return;
+
+        float cellSize = (float)Math.Min(BoardArea.Width / columns, BoardArea.Height / rows);
+        board.SetCellSize(cellSize);
+        BoardView.WidthRequest = columns * (double)cellSize;
+        BoardView.HeightRequest = rows * (double)cellSize;
         BoardView.Invalidate();
     }
 
@@ -37,7 +52,7 @@ public partial class MainPage : ContentPage
         EnsureUiThread();
         if (frame.Columns < 0 || frame.Rows < 0 || frame.Cells is null ||
             frame.Cells.Length != frame.Columns ||
-            frame.Cells.Any(column => column is null || column.Length != frame.Rows))
+            frame.Cells[0].Length != frame.Rows)
             throw new InvalidDataException("OpenMaui frame dimensions do not match its cells.");
         Title = frame.Name;
         if (frame.Columns == 0 || frame.Rows == 0)
@@ -55,12 +70,11 @@ public partial class MainPage : ContentPage
                     board.ClearCell(x, y);
                 else if (cell.Pixels is { } pixels)
                 {
-                    if (pixels.Length == 0 || pixels[0] is null || pixels[0].Length == 0 ||
-                        pixels.Any(column => column is null || column.Length != pixels[0].Length))
+                    if (pixels.Length == 0 || pixels[0].Length == 0)
                         throw new InvalidDataException("OpenMaui pixel maps must be nonempty and rectangular.");
                     Color[,] colors = new Color[pixels.Length, pixels[0].Length];
                     for (int px = 0; px < pixels.Length; px++)
-                        for (int py = 0; py < pixels[px].Length; py++)
+                        for (int py = 0; py < pixels[0].Length; py++)
                             colors[px, py] = Color.FromArgb(pixels[px][py]);
                     board.SetPixels(x, y, colors);
                 }

@@ -7,23 +7,30 @@ public sealed class BoardDrawable : IDrawable
 {
     private sealed record Cell(FormatedChar? Character, Color[,]? Pixels);
 
-    private Cell?[,] cells = new Cell?[0, 0];
+    private Cell?[][] cells = Array.Empty<Cell?[]>();
     private float cellSize = 24;
 
     public void Configure(int columns, int rows, float size = 24)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
+        SetCellSize(size);
+        cells = new Cell?[columns][];
+        for (int x = 0; x < columns; x++)
+            cells[x] = new Cell?[rows];
+    }
+
+    public void SetCellSize(float size)
+    {
         if (!float.IsFinite(size) || size <= 0)
             throw new ArgumentOutOfRangeException(nameof(size));
-        cells = new Cell?[columns, rows];
         cellSize = size;
     }
 
     public void SetCharacter(int x, int y, FormatedChar character)
     {
         ValidatePosition(x, y);
-        cells[x, y] = new(character, null);
+        cells[x][y] = new(character, null);
     }
 
     public void SetPixels(int x, int y, SDColor[,] pixels)
@@ -44,20 +51,24 @@ public sealed class BoardDrawable : IDrawable
         Color[,] snapshot = (Color[,])pixels.Clone();
         foreach (Color color in snapshot)
             ArgumentNullException.ThrowIfNull(color, nameof(pixels));
-        cells[x, y] = new(null, snapshot);
+        cells[x][y] = new(null, snapshot);
     }
     public void ClearCell(int x, int y)
     {
         ValidatePosition(x, y);
-        cells[x, y] = null;
+        cells[x][y] = null;
     }
-    public void ClearBoard() => Array.Clear(cells);
+    public void ClearBoard()
+    {
+        Array.ForEach(cells, Array.Clear);
+        Array.Clear(cells);
+    }
 
     private void ValidatePosition(int x, int y)
     {
-        if (x < 0 || x >= cells.GetLength(0))
+        if (x < 0 || x >= cells.Length)
             throw new ArgumentOutOfRangeException(nameof(x));
-        if (y < 0 || y >= cells.GetLength(1))
+        if (y < 0 || y >= cells[0].Length)
             throw new ArgumentOutOfRangeException(nameof(y));
     }
 
@@ -67,18 +78,18 @@ public sealed class BoardDrawable : IDrawable
         try
         {
             canvas.FillColor = Colors.Black;
-            canvas.FillRectangle(0, 0, cells.GetLength(0) * cellSize, cells.GetLength(1) * cellSize);
+            canvas.FillRectangle(0, 0, cells.Length * cellSize, cells[0].Length * cellSize);
             canvas.FontSize = cellSize * 0.75f;
             canvas.StrokeColor = Colors.DarkGray;
             canvas.StrokeSize = 1;
 
-            for (int x = 0; x < cells.GetLength(0); x++)
+            for (int x = 0; x < cells.Length; x++)
             {
-                for (int y = 0; y < cells.GetLength(1); y++)
+                for (int y = 0; y < cells[0].Length; y++)
                 {
                     float left = x * cellSize;
                     float top = y * cellSize;
-                    Cell? cell = cells[x, y];
+                    Cell? cell = cells[x][y];
                     if (cell is not null)
                     {
                         SDColor fillColor = cell.Character?.backgroundColor ?? SDColor.Black;

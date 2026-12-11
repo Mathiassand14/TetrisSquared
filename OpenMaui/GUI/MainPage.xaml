@@ -4,12 +4,12 @@
              x:Class="OpenMaui.GUI.MainPage"
              Title="TetrisSquared">
     <Grid Padding="16" RowDefinitions="*,Auto" RowSpacing="16">
-        <ScrollView Orientation="Both">
+        <Grid x:Name="BoardArea" SizeChanged="OnBoardAreaSizeChanged">
             <GraphicsView x:Name="BoardView"
-                          HorizontalOptions="Start"
-                          VerticalOptions="Start"
+                          HorizontalOptions="Center"
+                          VerticalOptions="Center"
                           SemanticProperties.Description="Tetris game board" />
-        </ScrollView>
+        </Grid>
 
         <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto"
               ColumnDefinitions="*,*,*" RowSpacing="8" ColumnSpacing="8">
