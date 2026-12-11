@@ -1,0 +1,68 @@
+ {
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build All and Copy Plugins",
+            "dependsOn": [
+                "dotnet: build TetrisSquared",
+                "dotnet: build DLL_Extensions",
+                "dotnet: build OpenMaui",
+                "copy to shared"
+            ],
+            "dependsOrder": "sequence",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "dotnet: build TetrisSquared",
+            "type": "shell",
+            "command": "dotnet build ${workspaceFolder}/TetrisSquared/TetrisSquared.csproj --configuration Debug",
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "dotnet: build DLL_Extensions",
+            "type": "shell",
+            "command": "dotnet build ${workspaceFolder}/DLL_Extensions/DLL_Extensions.csproj --configuration Debug",
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "dotnet: build OpenMaui",
+            "type": "shell",
+            "command": "dotnet build ${workspaceFolder}/OpenMaui/OpenMaui.csproj --configuration Debug",
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "copy to shared",
+            "dependsOn": [
+                "clear shared",
+                "copy TetrisSquared",
+                "copy DLL_Extensions",
+                "copy OpenMaui"
+            ],
+            "dependsOrder": "sequence",
+        },
+        {
+            "label": "clear shared",
+            "type": "shell",
+            "command": "rm -rf \"${workspaceFolder}/bin\" && mkdir -p \"${workspaceFolder}/bin\""
+        },
+        {
+            "label": "copy TetrisSquared",
+            "type": "shell",
+            "command": "rsync -aHAX --prune-empty-dirs \"${workspaceFolder}/TetrisSquared/bin/Debug/net10.0/\" \"${workspaceFolder}/bin/\""
+        },
+        {
+            "label": "copy DLL_Extensions",
+            "type": "shell",
+            "command": "mkdir -p \"${workspaceFolder}/bin/extensions/default/\" && rsync -aHAX --prune-empty-dirs \"${workspaceFolder}/DLL_Extensions/bin/Debug/net10.0/\" \"${workspaceFolder}/bin/extensions/default/\""
+        },
+        {
+            "label": "copy OpenMaui",
+            "type": "shell",
+            "command": "mkdir -p \"${workspaceFolder}/bin/maui\" && rsync -aHAX --prune-empty-dirs \"${workspaceFolder}/OpenMaui/bin/Debug/net10.0/\" \"${workspaceFolder}/bin/maui/\""
+        }
+    ]
+}
+
