@@ -125,6 +125,13 @@ public sealed class UI_example : IUI
     {
         switch (action)
         {
+            case "drop": actions.TriggerDrop(); break;
+            case "place_here": actions.TriggerPlaceHere(); break;
+            case "hold": actions.TriggerHold(); break;
+            case "pause": actions.TriggerPause(); break;
+            case "quit": actions.TriggerQuit(); break;
+            case "save": actions.TriggerSave(); break;
+            case "load": actions.TriggerLoad(); break;
             case "rotate_right": actions.TriggerRotateRight(); break;
             case "rotate_left": actions.TriggerRotateLeft(); break;
             case "down": actions.TriggerDown(); break;

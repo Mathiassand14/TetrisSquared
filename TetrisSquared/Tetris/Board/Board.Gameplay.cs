@@ -22,6 +22,7 @@ public sealed partial class Board
         _piece.Rotation = Rotation.Deg0;
         _piecePosition = GetSpawnPosition(_piece);
         _holdAvailable = false;
+        RefreshRenderChain();
     }
 
     private Vector2i GetSpawnPosition(Board piece)
@@ -53,6 +54,7 @@ public sealed partial class Board
         IsDone = true;
         if (!hasRegularBlocks && Parent is { } parent && ReferenceEquals(parent._piece, this))
             parent._piece = null;
+        RefreshRenderChain();
     }
 
     private bool TryRotate(RotationDirection direction)
@@ -67,6 +69,7 @@ public sealed partial class Board
 
             piece.Rotation = next;
             _piecePosition = position;
+            RefreshRenderChain();
             return true;
         }
 
@@ -115,7 +118,10 @@ public sealed partial class Board
             _piecePosition = next;
         }
 
-        return _piecePosition != start;
+        if (_piecePosition == start)
+            return false;
+        RefreshRenderChain();
+        return true;
     }
 
     private bool TryPlacePiece()
@@ -132,6 +138,7 @@ public sealed partial class Board
 
         CopyPiece(piece);
         _piece = null;
+        RefreshRenderChain();
         return true;
     }
 
@@ -181,19 +188,24 @@ public sealed partial class Board
         return true;
     }
 
-    public void Update()
+    public void Update(bool paused = false)
     {
         double elapsedTime = _timer.Elapsed.TotalSeconds;
         _timer.Restart();
+        if (paused)
+            return;
         Gravity(elapsedTime);
-        UpdateRenders();
     }
 
-    private double _gravityProgress;
+    private double _gravityProgress = 0;
     
     private void Gravity(double elapsedTime)
     {
-        if (!IsDone && _piece is { IsDone: true })
+        if (IsDone)
+            return;
+
+        Board piece = Piece;
+        if (piece.IsDone)
         { 
             _gravityProgress += GravityStrength * elapsedTime * ChunkSize;
             ushort blocksToMove = (ushort)_gravityProgress;
@@ -203,7 +215,7 @@ public sealed partial class Board
             TryPlacePiece();
             _gravityProgress = 0;
         }
-        else _piece?.Gravity(elapsedTime);
+        else piece.Gravity(elapsedTime);
     }
 
 }

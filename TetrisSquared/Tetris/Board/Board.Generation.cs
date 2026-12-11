@@ -30,11 +30,13 @@ public sealed partial class Board
             throw new InvalidOperationException("No pieces are available to generate.");
 
         IPiece piece = _posiblePieces[Random.Shared.Next(_posiblePieces.Length)];
-        return new Board(_posiblePieces, piece, (ushort)(Level - 1),
-            _emptyBlock, _oobBlock, (ushort)_nextPieces.Length,GravityStrength)
+        Board b =  new Board(_posiblePieces, piece, (ushort)(Level - 1),
+            _emptyBlock, _oobBlock, (ushort)_nextPieces.Length,GravityStrength, _renders)
         {
             Parent = this
         };
+        
+        return b;
     }
 
     private static (IBlock?[,] Blocks, string Name, RotatePoint RotatePoint) ResizePiece(
