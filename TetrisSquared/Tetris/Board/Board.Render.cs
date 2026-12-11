@@ -2,14 +2,26 @@ namespace TetrisSquared.Tetris;
 
 public sealed partial class Board
 {
-    private Render _render = new Render();
-    public Render[] UpdateRenders() =>
-        
-    [ UpdateRender(), .._piece?.UpdateRenders() ?? []];
+    private Render _render = new();
+    private static Render?[]? _renders;
+
+    private void ClearChildRenders()
+    {
+        if (_renders is { } renders)
+            Array.Clear(renders, 0, Level);
+    }
+
+    private void RefreshRenderChain()
+    {
+        if (_renders is null)
+            return;
+        UpdateRender();
+        Parent?.RefreshRenderChain();
+    }
 
     private Render UpdateRender()
-    { 
-        _render.Blocks = GetCompactBoard;
+    {
+        _render.Blocks = Level != 0 ? GetCompactBoard : CompactBlocks;
         _render.Level = Level;
         _render.Hold = _heldPiece?.CompactBlocks;
         _render.NextPieces = [.. _nextPieces.Select(piece => piece?.CompactBlocks)];
@@ -19,6 +31,7 @@ public sealed partial class Board
         _render.HoldAvailable = HoldAvailable;
         _render.ChunkSize = ChunkSize;
         _render.PiecePosition = _piecePosition;
+        if (Parent is null && _render.IsDone) _action?.TriggerQuit();
         return _render;
     }
 

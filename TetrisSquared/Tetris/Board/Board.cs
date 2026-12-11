@@ -20,17 +20,18 @@ public sealed partial class Board
     private Board? _heldPiece;
     private Vector2i _piecePosition;
     private bool _holdAvailable = true;
-    
+    private UI.Actions? _action;
     private readonly Stopwatch _timer = Stopwatch.StartNew();
     
-    public Board(
+    private Board(
         IPiece[] posiblePieces,
         IPiece piece,
         ushort level,
         IBlock emptyBlock,
         IBlock oobBlock,
         ushort nextPiecesCount,
-        float  gravityStrength)
+        float  gravityStrength, 
+        Render?[]? renders)
     {
         var resizedPiece = ResizePiece(piece, level, emptyBlock, oobBlock);
 
@@ -50,7 +51,31 @@ public sealed partial class Board
             posiblePieces.Select(shape => Math.Max(shape.Blocks.GetLength(0), shape.Blocks.GetLength(1)))
                 .DefaultIfEmpty(0).Max() * ResizeMultiplier((ushort)(level - 1)));
         _playfield = CreatePlayfield();
+        _renders =  renders;
+        _renders[level] = _render;
+        
     }
+
+    public Board(
+        IPiece[] posiblePieces,
+        IPiece piece,
+        ushort level,
+        IBlock emptyBlock,
+        IBlock oobBlock,
+        ushort nextPiecesCount,
+        float gravityStrength,
+        UI.Actions action) : 
+        this(
+            posiblePieces,
+            piece,
+            level,
+            emptyBlock,
+            oobBlock,
+            nextPiecesCount,
+            gravityStrength,
+            new Render?[level + 1]
+        ) => _action = action;
+
 
     public string Name { get; }
 
@@ -62,6 +87,8 @@ public sealed partial class Board
 
     private ushort Level { get; }
     public float GravityStrength { get; }
+    
+    public Render?[]? Renders { get => _renders; }
 
     public ushort ChunkSize => Level == 0 ? (ushort)1 : ResizeMultiplier((ushort)(Level - 1));
 
@@ -74,6 +101,7 @@ public sealed partial class Board
                 _piece = CreatePiece();
                 _holdAvailable = true;
                 _piecePosition = GetSpawnPosition(_piece);
+                if (_piece.Level == 0) _piece.RefreshRenderChain();
             }
 
             return _piece;

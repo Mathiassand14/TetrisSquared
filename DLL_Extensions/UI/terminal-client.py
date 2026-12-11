@@ -11,14 +11,28 @@ def show(data:bytes):
         sys.stdout.flush()
 
 actionMap = {
-    b"\x1b\x5b\x41": 'rotate_right',
-    b"\x1b\x5b\x31\x3b\x32\x41": 'rotate_left',
-    b"\x1b\x5b\x42": 'down',
-    b"\x1b\x5b\x31\x3b\x32\x42": 'fine_down',
-    b"\x1b\x5b\x43": 'right',
-    b"\x1b\x5b\x31\x3b\x32\x43": 'fine_right',
-    b"\x1b\x5b\x44": 'left',
-    b"\x1b\x5b\x31\x3b\x32\x44": 'fine_left',
+    b"\x20": 'drop',                              # Mellemrum: slip brikken helt ned
+    b"\x0d": 'place_here',                        # Enter (CR): placer brikken her
+    b"\x0a": 'place_here',                        # Enter (LF): placer brikken her
+    b"\x63": 'hold',                              # C: gem eller byt hold-brikken
+    b"\x70": 'pause',                             # P: pause eller fortsæt
+    b"\x1b": 'quit',                              # Esc: afslut spillet
+    b"\x77": 'rotate_right',                      # W: rotér mod højre
+    b"\x61": 'left',                              # A: flyt mod venstre
+    b"\x73": 'down',                              # S: flyt ned
+    b"\x64": 'right',                             # D: flyt mod højre
+    b"\x71": 'rotate_left',                       # Q: rotér mod venstre
+    b"\x65": 'rotate_right',                      # E: rotér mod højre
+    b"\x1b\x5b\x31\x35\x7e": 'save',              # F5: udløs Save-event
+    b"\x6c": 'load',                              # L: udløs Load-event
+    b"\x1b\x5b\x41": 'rotate_right',              # Pil op: rotér mod højre
+    b"\x1b\x5b\x31\x3b\x32\x41": 'rotate_left',   # Shift + pil op: rotér mod venstre
+    b"\x1b\x5b\x42": 'down',                      # Pil ned: flyt ned
+    b"\x1b\x5b\x31\x3b\x32\x42": 'fine_down',     # Shift + pil ned: flyt et felt ned
+    b"\x1b\x5b\x43": 'right',                     # Pil højre: flyt mod højre
+    b"\x1b\x5b\x31\x3b\x32\x43": 'fine_right',    # Shift + pil højre: flyt et felt mod højre
+    b"\x1b\x5b\x44": 'left',                      # Pil venstre: flyt mod venstre
+    b"\x1b\x5b\x31\x3b\x32\x44": 'fine_left',     # Shift + pil venstre: flyt et felt mod venstre
 }
 
 def findAction(data:bytes) -> list[str]:

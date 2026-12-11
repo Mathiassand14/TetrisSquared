@@ -5,9 +5,7 @@ class Program
     {
         UI.Actions actions = new UI.Actions();
         
-        Pickers.UI.Init();
-        Pickers.Piece.Init();
-        Pickers.Block.Init();
+        UI.PackageLoaderUI.Interractive();
 
         Tetris.IPiece[] pieces = Pickers.Piece.GetWithRule(); 
         Console.WriteLine("Pieces:");
@@ -42,9 +40,11 @@ class Program
         //manager here
         
         
-        Tetris.Board board = new(pieces, pieces[0], 2, Empty[0], OOB[0], 2,1);
-        
-        Tetris.Render[] r = board.UpdateRenders();
+        const ushort topLevel = 2;
+        Tetris.Board board = new(pieces, pieces[0], topLevel, Empty[0], OOB[0], 2,1, actions);
+
+        var r = board.Renders;
+
         Console.WriteLine("Renders:");
         foreach (var render in r)
         {
@@ -65,24 +65,27 @@ class Program
         actions.RotateLeft += WhenPlaying(board.RotateLeft, () => pause);
         actions.RotateRight += WhenPlaying(board.RotateRight, () => pause);
         actions.Pause += () => { pause = !pause; };
-        actions.Quit += () => { quit = false; };
+        actions.Quit += () => { quit = true; };
         actions.Save += () => { };
         actions.Load += () => { };
         Dictionary<ushort, Guid> screens = [];
         while (!quit)
         {
-            if (pause) { }
+            board.Update();
+            if (pause) {}
             else
             {
-                board.Update();
-                foreach (Tetris.Render render in board.UpdateRenders())
+                foreach (Tetris.Render? render in r)
                 {
+                    if (render is null)
+                        continue;
                     if (!screens.TryGetValue(render.Level, out Guid id))
                         screens[render.Level] = id = UI.Manager.AddScreen(actions);
                     UI.Manager.Draw(id, render);
                 }
-                Thread.Sleep(16);
             }
+
+            Thread.Sleep(16);
         }
         UI.Manager.Destroy();
 
