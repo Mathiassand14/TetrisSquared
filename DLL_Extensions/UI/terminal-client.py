@@ -10,44 +10,111 @@ def show(data:bytes):
         sys.stdout.write(text)
         sys.stdout.flush()
 
+class _ActionKey:
+    def __init__(self, action:str):
+        self.action = action
+        self.SHIFT: _ActionKey = self
+    def __str__(self):
+        return self.action
+
+class ACTIONS:
+    
+    class SETTINGS:
+        HOLD  = _ActionKey('hold')
+        PAUSE = _ActionKey('pause')
+        QUIT  = _ActionKey('quit')
+        SAVE  = _ActionKey('save')
+        LOAD  = _ActionKey('load')
+    
+    class MOVE:
+        LEFT  = _ActionKey("left")
+        RIGHT = _ActionKey("right")
+        DOWN  = _ActionKey("down")
+        class FINE:
+            LEFT  = _ActionKey("fine_left")
+            RIGHT = _ActionKey("fine_right")
+            DOWN  = _ActionKey("fine_down")
+        # connect normal and fine move actions across SHIFT attribute
+        LEFT.SHIFT = FINE.LEFT
+        RIGHT.SHIFT = FINE.RIGHT
+        DOWN.SHIFT = FINE.DOWN
+        FINE.LEFT.SHIFT = LEFT
+        FINE.RIGHT.SHIFT = RIGHT
+        FINE.DOWN.SHIFT = DOWN
+    
+    class ROTATE:
+        LEFT  = _ActionKey("rotate_left")
+        RIGHT = _ActionKey("rotate_right")
+        # connect opposite rotate actions across SHIFT attribute
+        LEFT.SHIFT  = RIGHT
+        RIGHT.SHIFT = LEFT
+    
+    class PLACE:
+        HERE  = _ActionKey('place_here')
+        DROP  = _ActionKey('drop')
+        # connect both place actions across SHIFT attribute
+        HERE.SHIFT  = DROP
+        DROP.SHIFT  = HERE
+
+
 actionMap = {
-    b"\x20": 'drop',                              # Mellemrum: slip brikken helt ned
-    b"\x0d": 'place_here',                        # Enter (CR): placer brikken her
-    b"\x0a": 'place_here',                        # Enter (LF): placer brikken her
-    b"\x63": 'hold',                              # C: gem eller byt hold-brikken
-    b"\x70": 'pause',                             # P: pause eller fortsæt
-    b"\x1b": 'quit',                              # Esc: afslut spillet
-    b"\x77": 'rotate_right',                      # W: rotér mod højre
-    b"\x61": 'left',                              # A: flyt mod venstre
-    b"\x73": 'down',                              # S: flyt ned
-    b"\x64": 'right',                             # D: flyt mod højre
-    b"\x71": 'rotate_left',                       # Q: rotér mod venstre
-    b"\x65": 'rotate_right',                      # E: rotér mod højre
-    b"\x1b\x5b\x31\x35\x7e": 'save',              # F5: udløs Save-event
-    b"\x6c": 'load',                              # L: udløs Load-event
-    b"\x1b\x5b\x41": 'rotate_right',              # Pil op: rotér mod højre
-    b"\x1b\x5b\x31\x3b\x32\x41": 'rotate_left',   # Shift + pil op: rotér mod venstre
-    b"\x1b\x5b\x42": 'down',                      # Pil ned: flyt ned
-    b"\x1b\x5b\x31\x3b\x32\x42": 'fine_down',     # Shift + pil ned: flyt et felt ned
-    b"\x1b\x5b\x43": 'right',                     # Pil højre: flyt mod højre
-    b"\x1b\x5b\x31\x3b\x32\x43": 'fine_right',    # Shift + pil højre: flyt et felt mod højre
-    b"\x1b\x5b\x44": 'left',                      # Pil venstre: flyt mod venstre
-    b"\x1b\x5b\x31\x3b\x32\x44": 'fine_left',     # Shift + pil venstre: flyt et felt mod venstre
+    # Place actions
+    b"\x20": ACTIONS.PLACE.DROP,                        # Mellemrum: slip brikken helt ned
+    b"\x0d": ACTIONS.PLACE.HERE,                        # Enter (CR): placer brikken her
+    b"\x0a": ACTIONS.PLACE.HERE,                        # Enter (LF): placer brikken her
+    
+    b"\x63": ACTIONS.SETTINGS.HOLD,                     # C: gem eller byt hold-brikken
+    b"\x70": ACTIONS.SETTINGS.PAUSE,                    # P: pause eller fortsæt
+    b"\x1b": ACTIONS.SETTINGS.QUIT,                     # Esc: afslut spillet
+    
+    # wasd
+    b"\x77": ACTIONS.ROTATE.RIGHT,                      # W: rotér mod højre
+    b"\x61": ACTIONS.MOVE.LEFT,                         # A: flyt mod venstre
+    b"\x73": ACTIONS.MOVE.DOWN,                         # S: flyt ned
+    b"\x64": ACTIONS.MOVE.RIGHT,                        # D: flyt mod højre
+    b"\x71": ACTIONS.ROTATE.LEFT,                       # Q: rotér mod venstre
+    b"\x65": ACTIONS.ROTATE.RIGHT,                      # E: rotér mod højre
+    
+    b"\x6c": ACTIONS.SETTINGS.LOAD,                     # L: udløs Load-event
+    
+    #escape sequences for function keys and arrow keys
+    b"\x1b\x5b\x31\x35\x7e": ACTIONS.SETTINGS.SAVE,     # F5: udløs Save-event
+    b"\x1b\x5b\x41": ACTIONS.ROTATE.RIGHT,              # Pil op: rotér mod højre
+    b"\x1b\x5b\x42": ACTIONS.MOVE.DOWN,                 # Pil ned: flyt ned
+    b"\x1b\x5b\x43": ACTIONS.MOVE.RIGHT,                # Pil højre: flyt mod højre
+    b"\x1b\x5b\x44": ACTIONS.MOVE.LEFT,                 # Pil venstre: flyt mod venstre
 }
+newActions:dict[bytes, _ActionKey] = {}
+
+# automatically add SHIFT variants for alphabetic keys
+for key in actionMap:
+    if len(key) != 1:
+        continue
+    if key not in range(ord('A'), ord('Z')+1) and key not in range(ord('a'), ord('z')+1):
+        continue
+    if key.upper() not in actionMap:
+        newActions[key.upper()] = actionMap[key].SHIFT
+    if key.lower() not in actionMap:
+        newActions[key.lower()] = actionMap[key].SHIFT
+# automatically add SHIFT variants for escape sequences starting with ESC [
+for key in actionMap:
+    if key.startswith(b"\x1b\x5b"):
+        newActions[key.replace(b"\x1b\x5b", b"\x1b\x5b\x31\x3b\x32")] = actionMap[key].SHIFT
+actionMap.update(newActions)
 
 def findAction(data:bytes, final:bool = False) -> tuple[list[str], bytes]:
     actions:list[str] = []
 
     for key, action in actionMap.items():
         if data == key:
-            actions.append(action)
+            actions.append(str(action))
             data = data[len(key):]
             break
     else:
         keys = sorted(actionMap.keys(), key=len, reverse=True)
         for key in keys:
             if data.startswith(key):
-                actions.append(actionMap[key])
+                actions.append(str(actionMap[key]))
                 data = data[len(key):]
                 break
         else:
