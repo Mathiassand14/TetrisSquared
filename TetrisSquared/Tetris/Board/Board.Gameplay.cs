@@ -36,6 +36,14 @@ public sealed partial class Board
     private void GameOver()
     {
         IBlock?[,] current = Blocks;
+        bool hasRegularBlocks = false;
+        for (int x = 0; x < current.GetLength(0); x++)
+            for (int y = 0; y < current.GetLength(1); y++)
+                if (current[x, y]?.Type == BlockType.Regular)
+                    hasRegularBlocks = true;
+                else
+                    current[x, y] = null;
+
         for (int step = 1; step < 4; step++)
         {
             current = RotateBlocks90(current);
@@ -43,6 +51,8 @@ public sealed partial class Board
         }
 
         IsDone = true;
+        if (!hasRegularBlocks && Parent is { } parent && ReferenceEquals(parent._piece, this))
+            parent._piece = null;
     }
 
     private bool TryRotate(RotationDirection direction)
