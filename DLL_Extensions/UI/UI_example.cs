@@ -140,27 +140,32 @@ public sealed class UI_example : IUI
 
 internal static class TerminalRenderer
 {
-    public static string BuildFrame(Render render)
+    public static StringWriter BuildFrame(Render render)
     {
-        using var output = new StringWriter();
+        StringWriter output = new StringWriter();
         output.Write("\x1b[2J\x1b[H");
         DrawBoard(output, render);
-        return output.ToString();
+        return output;
     }
 
     private static void DrawBoard(TextWriter output, Render render)
     {
-        var blocks = render.Blocks.Span;
+        IBlock?[,] blocks = render.Blocks;
         // Board arrays use [x, y]; the 2D memory wrapper names those axes Height and Width.
-        for (int x = 0; x < blocks.Height; x++)
-            for (int y = 0; y < blocks.Width; y++)
-                if (blocks[x, y] is { } block)
+        for (int x = 0; x < blocks.GetLength(0); x++)
+        {
+            for (int y = 0; y < blocks.GetLength(1); y++)
+            {
+                IBlock? block = blocks[x, y];
+                if (block != null)
                     DrawCharacter(output, block.AsChar(), x, y);
+            }
+        }
     }
 
     private static void DrawCharacter(TextWriter output, FormatedChar character, int x, int y)
     {
-        output.Write($"\x1b[{y + 1};{x + 1}H{FormatedChar.AnsiFormatted(character)}");
+        output.Write($"\x1b[{y + 1};{x + 1}H{FormatedChar.AnsiFormatted_R(character)}");
     }
 }
 

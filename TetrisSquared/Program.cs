@@ -42,7 +42,7 @@ class Program
         //manager here
         
         
-        Tetris.Board board = new(pieces, pieces[0], 3, Empty[0], OOB[0], 2,1);
+        Tetris.Board board = new(pieces, pieces[0], 2, Empty[0], OOB[0], 2,1);
         
         Tetris.Render[] r = board.UpdateRenders();
         Console.WriteLine("Renders:");
@@ -68,17 +68,23 @@ class Program
         actions.Quit += () => { quit = false; };
         actions.Save += () => { };
         actions.Load += () => { };
-
+        Dictionary<ushort, Guid> screens = [];
         while (!quit)
         {
             if (pause) { }
             else
             {
                 board.Update();
-                // Manager.Draw(r)
+                foreach (Tetris.Render render in board.UpdateRenders())
+                {
+                    if (!screens.TryGetValue(render.Level, out Guid id))
+                        screens[render.Level] = id = UI.Manager.AddScreen(actions);
+                    UI.Manager.Draw(id, render);
+                }
+                Thread.Sleep(16);
             }
         }
-        // Manager.Destroy
+        UI.Manager.Destroy();
 
     }
     

@@ -8,12 +8,15 @@ public sealed partial class Board
     {
         var playfield = new IBlock?[Blocks.GetLength(0), Blocks.GetLength(1) + _spawnHeight];
         for (int x = 0; x < playfield.GetLength(0); x++)
-        {
-            for (int y = 0; y < _spawnHeight; y++)
-                playfield[x, y] = _oobBlock;
             for (int y = 0; y < Blocks.GetLength(1); y++)
                 playfield[x, y + _spawnHeight] = Blocks[x, y];
-        }
+
+        // Blocks is padded to a square for rotation, so the spawn area must sit directly
+        // above the shape's top edge; otherwise null padding rows separate it from the board.
+        (Vector2u size, Vector2u origin) = GetCompactBounds(Blocks);
+        for (int x = origin.X; x < origin.X + size.X; x++)
+            for (int y = origin.Y; y < origin.Y + _spawnHeight; y++)
+                playfield[x, y] = _oobBlock;
 
         return playfield;
     }

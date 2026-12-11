@@ -41,7 +41,7 @@ public sealed partial class Board
         get
         {
             IBlock?[,] combined = (IBlock?[,])_playfield.Clone();
-            if (_piece is not null)
+            if (_piece is not null && !IsDone)
                 OverlayPiece(combined, _piece.CombinedBlocks, _piecePosition);
             return combined;
         }
@@ -69,14 +69,21 @@ public sealed partial class Board
     {
         get
         {
-            IBlock?[,] compacted = CompactBlocks;
-            int width = compacted.GetLength(0);
-            int height = compacted.GetLength(1);
+            IBlock?[,] blocks = Blocks;
+            (Vector2u size, Vector2u position) = GetCompactBounds(blocks);
+            int width = size.X;
+            int height = size.Y;
             int padding = LargestPiece;
             var destination = new IBlock?[width, height + padding];
             for (int x = 0; x < width; x++)
                 for (int y = 0; y < height + padding; y++)
-                    destination[x, y] = y < padding ? _oobBlock : compacted[x, y - padding];
+                    destination[x, y] = y < padding ? _oobBlock : blocks[position.X + x, position.Y + y - padding];
+
+            if (_piece is not null && !IsDone)
+                OverlayPiece(destination, _piece.CombinedBlocks,
+                    new Vector2i(_piecePosition.X - position.X,
+                        _piecePosition.Y - _spawnHeight - position.Y + padding));
+
             return destination;
         }
     }
