@@ -39,7 +39,11 @@ class Program
             Console.WriteLine(b.Type);
         }
         
-        //manager here
+        UI.IUI[] UIs = Pickers.UI.GetWithRule();
+        foreach (var ui in UIs)
+        {
+            Console.WriteLine(ui.Name);
+        }
         
         
         Tetris.Board board = new(pieces, pieces[0], 2, Empty[0], OOB[0], 2,1);

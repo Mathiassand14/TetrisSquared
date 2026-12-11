@@ -6,12 +6,12 @@ namespace OpenMaui;
 
 public static class MauiProgram
 {
-    public static MauiApp CreateMauiApp()
+    internal static MauiApp CreateMauiApp(GUI.GuiConnection? connection)
     {
         var builder = MauiApp.CreateBuilder();
 
         builder
-            .UseMauiApp<App>()
+            .UseMauiApp<App>(_ => new App(connection))
             // Backend selection (use ONE of UseLinux / UseX11 / UseWayland):
             //   .UseLinux()    auto-detect from session (current default)
             //   .UseX11()      force X11/XWayland — most stable, recommended for WebView-heavy apps
@@ -26,4 +26,6 @@ public static class MauiProgram
 
         return builder.Build();
     }
+
+    public static MauiApp CreateMauiApp() => CreateMauiApp(null);
 }

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="OpenMaui.GUI.MainPage"
+             Title="TetrisSquared">
+    <Grid Padding="16" RowDefinitions="*,Auto" RowSpacing="16">
+        <ScrollView Orientation="Both">
+            <GraphicsView x:Name="BoardView"
+                          HorizontalOptions="Start"
+                          VerticalOptions="Start"
+                          SemanticProperties.Description="Tetris game board" />
+        </ScrollView>
+
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto"
+              ColumnDefinitions="*,*,*" RowSpacing="8" ColumnSpacing="8">
+            <Button Text="Rotate left" CommandParameter="rotate_left" Clicked="OnActionClicked" />
+            <Button Grid.Column="1" Text="Hold" CommandParameter="hold" Clicked="OnActionClicked" />
+            <Button Grid.Column="2" Text="Rotate right" CommandParameter="rotate_right" Clicked="OnActionClicked" />
+            <Button Grid.Row="1" Text="Left" CommandParameter="left" Clicked="OnActionClicked" />
+            <Button Grid.Row="1" Grid.Column="1" Text="Down" CommandParameter="down" Clicked="OnActionClicked" />
+            <Button Grid.Row="1" Grid.Column="2" Text="Right" CommandParameter="right" Clicked="OnActionClicked" />
+            <Button Grid.Row="2" Text="Drop" CommandParameter="drop" Clicked="OnActionClicked" />
+            <Button Grid.Row="2" Grid.Column="1" Text="Place here" CommandParameter="place" Clicked="OnActionClicked" />
+            <Button Grid.Row="2" Grid.Column="2" Text="Pause" CommandParameter="pause" Clicked="OnActionClicked" />
+            <Button Grid.Row="3" Text="Save" CommandParameter="save" Clicked="OnActionClicked" />
+            <Button Grid.Row="3" Grid.Column="1" Text="Load" CommandParameter="load" Clicked="OnActionClicked" />
+            <Button Grid.Row="3" Grid.Column="2" Text="Quit" CommandParameter="quit" Clicked="OnActionClicked" />
+        </Grid>
+    </Grid>
+
+</ContentPage>

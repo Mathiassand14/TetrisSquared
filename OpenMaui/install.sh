@@ -1,0 +1,1 @@
+dotnet new install "OpenMaui.Linux.Templates@10.0.*"

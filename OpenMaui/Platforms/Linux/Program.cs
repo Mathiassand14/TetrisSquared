@@ -6,7 +6,8 @@ public class Program
 {
     public static void Main(string[] args)
     {
-        var app = MauiProgram.CreateMauiApp();
-        LinuxApplication.Run(app, args);
+        using GUI.GuiConnection? connection = GUI.GuiConnection.FromArguments(args);
+        using var app = MauiProgram.CreateMauiApp(connection);
+        LinuxApplication.Run(app, connection is null ? args : []);
     }
 }

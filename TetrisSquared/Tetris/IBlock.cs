@@ -1,10 +1,11 @@
+using System.Drawing;
 using TetrisSquared.UI;
 namespace TetrisSquared.Tetris;
 
 public interface IBlock
 {
     public BlockType Type { get; }
-    public int[,] AsPixelMap()
+    public Color[,] AsPixelMap()
     {
         throw new NotImplementedException();
     }
