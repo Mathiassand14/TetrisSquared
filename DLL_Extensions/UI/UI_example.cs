@@ -215,21 +215,31 @@ internal sealed class TerminalConnection : ITerminal
 
     private sealed class TerminalInputReader(
         NetworkStream networkStream,
-        Action onDisconnect) : StreamReader(
+        Action onDisconnect) : TextReader
+    {
+        // A concrete StreamReader uses cancellable stream reads rather than the subclass fallback.
+        private readonly StreamReader reader = new(
             networkStream,
             new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             detectEncodingFromByteOrderMarks: false,
             bufferSize: StreamBufferSize,
-            leaveOpen: true)
-    {
+            leaveOpen: true);
+
         public override async ValueTask<int> ReadAsync(
             Memory<char> buffer,
             CancellationToken cancellationToken = default)
         {
-            int charsRead = await base.ReadAsync(buffer, cancellationToken);
+            int charsRead = await reader.ReadAsync(buffer, cancellationToken);
             if (charsRead == 0)
                 onDisconnect();
             return charsRead;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                reader.Dispose();
+            base.Dispose(disposing);
         }
     }
 
