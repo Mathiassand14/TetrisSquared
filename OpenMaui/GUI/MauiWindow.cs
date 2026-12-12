@@ -19,6 +19,7 @@ internal sealed class MauiWindow
     private CancellationTokenSource? stop;
     private Task? inputWatcher;
     private volatile bool alive;
+    private IBlock?[,]? lastBlocks;
 
     public MauiWindow(bool keyboard) => this.keyboard = keyboard;
 
@@ -110,7 +111,10 @@ internal sealed class MauiWindow
         ArgumentNullException.ThrowIfNull(render);
         if (!Alive || output is null)
             return false;
-        output.WriteLine(JsonSerializer.Serialize(BoardFrame.FromRender(render)));
+        if (ReferenceEquals(render.Blocks, lastBlocks))
+            return true;
+        output.WriteLine(JsonSerializer.Serialize(BoardFrame.FromRender(render, lastBlocks)));
+        lastBlocks = render.Blocks;
         return true;
     }
 
@@ -156,6 +160,7 @@ internal sealed class MauiWindow
                 output = null;
                 stop = null;
                 inputWatcher = null;
+                lastBlocks = null;
             }
         }
         return true;

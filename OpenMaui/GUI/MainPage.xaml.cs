@@ -181,38 +181,36 @@ public partial class MainPage : ContentPage
     internal void ApplyFrame(BoardFrame frame)
     {
         EnsureUiThread();
-        if (frame.Columns < 0 || frame.Rows < 0 || frame.Cells is null ||
-            frame.Cells.Length != frame.Columns ||
-            frame.Cells[0].Length != frame.Rows)
-            throw new InvalidDataException("OpenMaui frame dimensions do not match its cells.");
+        if (frame.Columns < 0 || frame.Rows < 0 || frame.Changes is null)
+            throw new InvalidDataException("Received an invalid OpenMaui frame.");
         Title = frame.Name;
         if (frame.Columns == 0 || frame.Rows == 0)
         {
             ClearBoard();
             return;
         }
+        if (frame.Changes.Length == 0)
+            return;
         if (columns != frame.Columns || rows != frame.Rows)
             ConfigureBoard(frame.Columns, frame.Rows);
-        for (int x = 0; x < frame.Columns; x++)
-            for (int y = 0; y < frame.Rows; y++)
+        foreach ((int x, int y, CellFrame? cell) in frame.Changes)
+        {
+            if (cell is null)
+                board.ClearCell(x, y);
+            else if (cell.Pixels is { } pixels)
             {
-                CellFrame? cell = frame.Cells[x][y];
-                if (cell is null)
-                    board.ClearCell(x, y);
-                else if (cell.Pixels is { } pixels)
-                {
-                    if (pixels.Length == 0 || pixels[0].Length == 0)
-                        throw new InvalidDataException("OpenMaui pixel maps must be nonempty and rectangular.");
-                    Color[,] colors = new Color[pixels.Length, pixels[0].Length];
-                    for (int px = 0; px < pixels.Length; px++)
-                        for (int py = 0; py < pixels[0].Length; py++)
-                            colors[px, py] = Color.FromArgb(pixels[px][py]);
-                    board.SetPixels(x, y, colors);
-                }
-                else
-                    board.SetCharacter(x, y, new FormatedChar(cell.Character,
-                        Color.FromArgb(cell.Foreground), Color.FromArgb(cell.Background)));
+                if (pixels.Length == 0 || pixels[0].Length == 0)
+                    throw new InvalidDataException("OpenMaui pixel maps must be nonempty and rectangular.");
+                Color[,] colors = new Color[pixels.Length, pixels[0].Length];
+                for (int px = 0; px < pixels.Length; px++)
+                    for (int py = 0; py < pixels[0].Length; py++)
+                        colors[px, py] = Color.FromArgb(pixels[px][py]);
+                board.SetPixels(x, y, colors);
             }
+            else
+                board.SetCharacter(x, y, new FormatedChar(cell.Character,
+                    Color.FromArgb(cell.Foreground), Color.FromArgb(cell.Background)));
+        }
         BoardView.Invalidate();
     }
 

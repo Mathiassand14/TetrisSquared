@@ -61,7 +61,6 @@ public sealed class BoardDrawable : IDrawable
     public void ClearBoard()
     {
         Array.ForEach(cells, Array.Clear);
-        Array.Clear(cells);
     }
 
     private void ValidatePosition(int x, int y)
@@ -94,7 +93,8 @@ public sealed class BoardDrawable : IDrawable
                     {
                         SDColor fillColor = cell.Character?.backgroundColor ?? SDColor.Black;
                         canvas.FillColor = Color.FromRgba(fillColor.R, fillColor.G, fillColor.B, fillColor.A);
-                        canvas.FillRectangle(left, top, cellSize, cellSize);
+                        if (cell.Pixels is null)
+                            canvas.FillRectangle(left, top, cellSize, cellSize);
                         if (cell.Pixels is { } pixels)
                         {
                             float pixelWidth = cellSize / pixels.GetLength(0);
@@ -106,6 +106,7 @@ public sealed class BoardDrawable : IDrawable
                                     canvas.FillColor = pixelColor;
                                     canvas.FillRectangle(left + px * pixelWidth, top + py * pixelHeight,
                                         pixelWidth, pixelHeight);
+                                    
                                 }
                         }
                         else
@@ -116,9 +117,12 @@ public sealed class BoardDrawable : IDrawable
                                 HorizontalAlignment.Center, VerticalAlignment.Center);
                         }
                     }
-                    canvas.DrawRectangle(left, top, cellSize, cellSize);
                 }
             }
+            for (int x = 0; x <= cells.Length; x++)
+                canvas.DrawLine(x * cellSize, 0, x * cellSize, cells[0].Length * cellSize);
+            for (int y = 0; y <= cells[0].Length; y++)
+                canvas.DrawLine(0, y * cellSize, cells.Length * cellSize, y * cellSize);
         }
         finally
         {

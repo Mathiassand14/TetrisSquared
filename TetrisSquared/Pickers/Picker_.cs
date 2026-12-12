@@ -143,7 +143,7 @@ public class Picker_<T>
             }
             return true;
         }
-    {
+    
         List<T> result = new();
         foreach (Type t in currentTypes)
         {
