@@ -111,10 +111,11 @@ internal sealed class MauiWindow
         ArgumentNullException.ThrowIfNull(render);
         if (!Alive || output is null)
             return false;
-        if (ReferenceEquals(render.Blocks, lastBlocks))
+        IBlock?[,] blocks = render.Blocks;
+        if (ReferenceEquals(blocks, lastBlocks))
             return true;
-        output.WriteLine(JsonSerializer.Serialize(BoardFrame.FromRender(render, lastBlocks)));
-        lastBlocks = render.Blocks;
+        output.WriteLine(JsonSerializer.Serialize(BoardFrame.FromBlocks(blocks, render.Name, lastBlocks)));
+        lastBlocks = blocks;
         return true;
     }
 

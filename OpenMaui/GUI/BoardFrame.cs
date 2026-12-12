@@ -9,9 +9,8 @@ internal sealed record CellChange(int X, int Y, CellFrame? Cell);
 
 internal sealed record BoardFrame(int Columns, int Rows, string Name, CellChange[] Changes)
 {
-    public static BoardFrame FromRender(Render render, IBlock?[,]? last = null)
+    public static BoardFrame FromBlocks(IBlock?[,] blocks, string name, IBlock?[,]? last = null)
     {
-        IBlock?[,] blocks = render.Blocks;
         int columns = blocks.GetLength(0);
         int rows = blocks.GetLength(1);
         bool sameSize = last?.GetLength(0) == columns && last.GetLength(1) == rows;
@@ -20,7 +19,7 @@ internal sealed record BoardFrame(int Columns, int Rows, string Name, CellChange
             from y in Enumerable.Range(0, rows)
             where !sameSize || !ReferenceEquals(blocks[x, y], last![x, y])
             select new CellChange(x, y, ToCell(blocks[x, y]));
-        return new(columns, rows, render.Name, [.. changes]);
+        return new(columns, rows, name, [.. changes]);
     }
 
     private static CellFrame? ToCell(IBlock? block)

@@ -49,8 +49,8 @@ class Program
         {
             Debug.WriteLine(ui.Name);
         }
-        
-        
+
+
         const ushort topLevel = 2;
         Board board = new(pieces, pieces[0], topLevel, Empty[0], OOB[0], 2,1, actions);
 
