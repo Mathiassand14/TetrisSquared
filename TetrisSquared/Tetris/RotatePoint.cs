@@ -3,9 +3,6 @@ namespace TetrisSquared.Tetris;
 public struct RotatePoint
 {
     private Vector2i _point;
-
-    /// <summary>Creates the nearest valid rotation point to the center of the given grid size.</summary>
-    /// <remarks>Each dimension must be 1–32768. Mixed integer/half-integer centers use the lower integer point.</remarks>
     public RotatePoint(Vector2u size)
     {
         

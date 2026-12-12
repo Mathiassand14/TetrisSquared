@@ -4,15 +4,30 @@ namespace TetrisSquared.Tetris;
 
 public sealed partial class Board
 {
+    private Board? _piece;
+
+    internal Board Piece
+    {
+        get
+        {
+            if (_piece is null)
+            {
+                _piece = CreatePiece();
+                _holdAvailable = true;
+                _piecePosition = GetSpawnPosition(_piece);
+                if (_piece.Level == 0) _piece.RefreshRenderChain();
+            }
+
+            return _piece;
+        }
+    }
+
     private IBlock?[,] CreatePlayfield()
     {
         var playfield = new IBlock?[Blocks.GetLength(0), Blocks.GetLength(1) + _spawnHeight];
         for (int x = 0; x < playfield.GetLength(0); x++)
             for (int y = 0; y < Blocks.GetLength(1); y++)
                 playfield[x, y + _spawnHeight] = Blocks[x, y];
-
-        // Blocks is padded to a square for rotation, so the spawn area must sit directly
-        // above the shape's top edge; otherwise null padding rows separate it from the board.
         (Vector2u size, Vector2u origin) = GetCompactBounds(Blocks);
         for (int x = origin.X; x < origin.X + size.X; x++)
             for (int y = origin.Y; y < origin.Y + _spawnHeight; y++)
@@ -37,6 +52,15 @@ public sealed partial class Board
         };
         
         return b;
+    }
+
+    private Vector2i GetSpawnPosition(Board piece)
+    {
+        (Vector2u boardSize, Vector2u boardOrigin) = GetCompactBounds(_playfield);
+        (Vector2u pieceSize, Vector2u pieceOrigin) = GetCompactBounds(piece.Blocks);
+        return new Vector2i(
+            boardOrigin.X + (boardSize.X - pieceSize.X) / 2 - pieceOrigin.X,
+            boardOrigin.Y - pieceOrigin.Y);
     }
 
     private static (IBlock?[,] Blocks, string Name, RotatePoint RotatePoint) ResizePiece(

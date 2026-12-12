@@ -1,4 +1,7 @@
 ﻿using System.Diagnostics;
+using TetrisSquared.Pickers;
+using TetrisSquared.Tetris;
+using TetrisSquared.UI;
 
 namespace TetrisSquared;
 class Program
@@ -6,11 +9,11 @@ class Program
     static void Main(string[] args)
     {
         Console.WriteLine("Starting TetrisSquared...");
-        UI.Actions actions = new UI.Actions();
+        Actions actions = new Actions();
         
-        UI.PackageLoaderUI.Interractive();
+        PackageLoaderUI.Interractive();
 
-        Tetris.IPiece[] pieces = Pickers.Piece.GetWithRule(); 
+        IPiece[] pieces = Piece.GetWithRule(); 
         Debug.WriteLine("Pieces:");
         foreach (var piece in pieces)
         {
@@ -19,9 +22,9 @@ class Program
 
         Dictionary<string, Tuple<string[], Type>> OOB_rule = new Dictionary<string, Tuple<string[], Type>>
         {
-            { "Type", new Tuple<string[], Type>([Tetris.BlockType.OOB.ToString()], typeof(Tetris.BlockType)) }
+            { "Type", new Tuple<string[], Type>([BlockType.OOB.ToString()], typeof(BlockType)) }
         };
-        Tetris.IBlock[] OOB = Pickers.Block.GetWithRule(OOB_rule);
+        IBlock[] OOB = Block.GetWithRule(OOB_rule);
         
         Debug.WriteLine("OOB blocks:");
         foreach (var b in OOB)
@@ -31,9 +34,9 @@ class Program
 
         Dictionary<string, Tuple<string[], Type>> Empty_rule = new Dictionary<string, Tuple<string[], Type>>
         {
-            { "Type", new Tuple<string[], Type>([Tetris.BlockType.Empty.ToString()], typeof(Tetris.BlockType)) }
+            { "Type", new Tuple<string[], Type>([BlockType.Empty.ToString()], typeof(BlockType)) }
         };
-        Tetris.IBlock[] Empty = Pickers.Block.GetWithRule(Empty_rule);
+        IBlock[] Empty = Block.GetWithRule(Empty_rule);
         Debug.WriteLine("Empty blocks:");
         foreach (var b in Empty)
         {
@@ -41,7 +44,7 @@ class Program
         }
         
         Debug.WriteLine("UIs:");
-        UI.IUI[] UIs = Pickers.UI.GetWithRule();
+        IUI[] UIs = Pickers.UI.GetWithRule();
         foreach (var ui in UIs)
         {
             Debug.WriteLine(ui.Name);
@@ -49,9 +52,9 @@ class Program
         
         
         const ushort topLevel = 2;
-        Tetris.Board board = new(pieces, pieces[0], topLevel, Empty[0], OOB[0], 2,1, actions);
+        Board board = new(pieces, pieces[0], topLevel, Empty[0], OOB[0], 2,1, actions);
 
-        var r = board.Renders;
+        Render?[]? r = board.Renders;
 
         Debug.WriteLine("Renders:");
         if (r is null)
@@ -90,19 +93,19 @@ class Program
             if (pause) {}
             else
             {
-                foreach (Tetris.Render? render in r)
+                foreach (Render? render in r)
                 {
                     if (render is null)
                         continue;
                     if (!screens.TryGetValue(render.Level, out Guid id))
-                        screens[render.Level] = id = UI.Manager.AddScreen(actions);
-                    UI.Manager.Draw(id, render);
+                        screens[render.Level] = id = Manager.AddScreen(actions);
+                    Manager.Draw(id, render);
                 }
             }
 
             Thread.Sleep(16);
         }
-        UI.Manager.Destroy();
+        Manager.Destroy();
 
     }
     

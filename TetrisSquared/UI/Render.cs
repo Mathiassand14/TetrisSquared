@@ -1,4 +1,6 @@
-namespace TetrisSquared.Tetris;
+using TetrisSquared.Tetris;
+
+namespace TetrisSquared.UI;
 
 public sealed class Render(
     IBlock?[,] blocks,

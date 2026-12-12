@@ -5,8 +5,41 @@ namespace TetrisSquared.Tetris;
 
 public sealed partial class Board
 {
-    internal void Rotate(RotationDirection direction)
-        => Rotation = (Rotation)((int)Rotation + (int)direction);
+    private Rotation _rotation;
+
+    internal Rotation Rotation
+    {
+        get => _rotation;
+        set => _rotation = (Rotation)(((int)value % 4 + 4) % 4);
+    }
+
+    private IEnumerable<Vector2i> RotationOffsets()
+    {
+        yield return new Vector2i(0, 0);
+        for (int attempt = 0; attempt < ChunkSize; attempt++)
+        {
+            int distance = attempt == 0 ? ChunkSize : attempt;
+            foreach (Vector2i offset in SquareRingOffsets(distance))
+                yield return offset;
+        }
+    }
+
+    private static IEnumerable<Vector2i> SquareRingOffsets(int distance)
+    {
+        yield return new Vector2i(0, distance);
+        yield return new Vector2i(0, -distance);
+        yield return new Vector2i(distance, 0);
+        yield return new Vector2i(-distance, 0);
+
+        for (int offset = -distance; offset < distance; offset++)
+        {
+            if (offset == 0) continue;
+            yield return new Vector2i(offset, distance);
+            yield return new Vector2i(-offset, -distance);
+            yield return new Vector2i(distance, -offset);
+            yield return new Vector2i(-distance, offset);
+        }
+    }
 
     private static Dictionary<Rotation, IBlock?[,]> CreateRotations(
         IBlock?[,] source,
