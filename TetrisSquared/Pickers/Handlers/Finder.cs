@@ -6,6 +6,8 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.IO;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
+
 public class Finder: AssemblyLoadContext
 {
     public Finder() : base(isCollectible: true) { }
@@ -15,7 +17,7 @@ public class Finder: AssemblyLoadContext
     }
     public static Type[] FindExtends(Type targetType, List<Type>? exclusion = null, string? path = null)
     {
-        path ??= AppContext.BaseDirectory;
+        path ??= ResolvePluginDirectory(AppContext.BaseDirectory);
         exclusion ??= [];
         Debug.WriteLine($"Searching for Types extending {targetType.Name} in: {path}");
         string[] dllFiles = Directory.GetFiles(path, "*.dll", SearchOption.AllDirectories);
@@ -74,5 +76,31 @@ public class Finder: AssemblyLoadContext
             }
         }
         return [.. pluginTypes.Distinct()];
+    }
+    public static string ResolvePluginDirectory(string baseDirectory)
+    {
+        var output = new DirectoryInfo(Path.GetFullPath(baseDirectory));
+        if (!output.Exists)
+            throw new DirectoryNotFoundException($"Application output directory '{output.FullName}' does not exist.");
+
+        // if directory path is: $reposRoot/$project/bin/$buildType/$netVersion/
+        // go to $repoRoot
+        // $netVersion is optional
+        Regex r = new(@"^(?<repo>.+?)/(?<project>.+?)/bin/(?<buildType>(Debug)|(Release))(/net(?<netVersion>[1-9][0-9]+\.[0-9]+))?$");
+        Match m = r.Match(output.FullName.Replace("\\", "/"));
+        if (m.Success)
+        {
+            string repo = m.Groups["repo"].Value;
+            string project = m.Groups["project"].Value;
+            string buildType = m.Groups["buildType"].Value;
+            string netVersion = "unkown";
+            if (m.Groups.TryGetValue("netVersion", out Group? netVersionGroup))
+            {
+                netVersion = netVersionGroup.Value;
+            }
+            Debug.WriteLine($"using path: {repo} instead of build dir with config: src.{project} type.{buildType} dotnet.{netVersion}");
+            return repo;
+        }
+        return output.FullName;
     }
 }

@@ -41,22 +41,6 @@ class PackageLoaderUI
         }
     }
 
-    internal static string ResolvePluginDirectory(string baseDirectory)
-    {
-        var output = new DirectoryInfo(Path.GetFullPath(baseDirectory));
-        if (!output.Exists)
-            throw new DirectoryNotFoundException($"Application output directory '{output.FullName}' does not exist.");
-
-        // Project output sits below <repository>/<project>/bin; include sibling plugin projects.
-        for (DirectoryInfo? directory = output.Parent; directory != null; directory = directory.Parent)
-        {
-            if (directory is { Name: "bin", Parent.Parent: { } repository })
-                return repository.FullName;
-        }
-
-        return output.FullName;
-    }
-
     private enum FilterTargets
     {
         Blocks,
@@ -201,7 +185,7 @@ class PackageLoaderUI
     {
         if (pluginDirectories.Count == 0)
         {
-            pluginDirectories.Add(ResolvePluginDirectory(AppContext.BaseDirectory));
+            pluginDirectories.Add(Picker.Handlers.Finder.ResolvePluginDirectory(AppContext.BaseDirectory));
         }
         Console.WriteLine("getting plugins from:");
         foreach ((string path, int i) in pluginDirectories.Select((path, i) => (path, i)))

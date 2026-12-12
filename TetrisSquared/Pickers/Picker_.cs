@@ -133,7 +133,7 @@ public class Picker_<T>
             foreach ((string key, (string[] accepted, Type type)) in staticRules)
             {
                 string[] values = accepted;
-                Object? staticValue = t.GetProperty(key)?.GetValue(null) ?? null;
+                Object? staticValue = LoadStaticValue<object>(t, key);
                 if (staticValue == null)
                     return false;
                 if (staticValue.GetType() != type)
