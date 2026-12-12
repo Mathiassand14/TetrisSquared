@@ -138,6 +138,7 @@ public sealed partial class Board
 
         CopyPiece(piece);
         _piece = null;
+        ClearLines();
         RefreshRenderChain();
         return true;
     }
