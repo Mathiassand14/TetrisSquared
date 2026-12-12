@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="OpenMaui.GUI.MainPage"
              Title="TetrisSquared">
-    <Grid Padding="16" RowDefinitions="*,Auto" RowSpacing="16">
+    <Grid x:Name="PageGrid" Padding="16" RowDefinitions="*,Auto" RowSpacing="16">
         <Grid x:Name="BoardArea" SizeChanged="OnBoardAreaSizeChanged">
             <GraphicsView x:Name="BoardView"
                           HorizontalOptions="Center"
@@ -11,7 +11,7 @@
                           SemanticProperties.Description="Tetris game board" />
         </Grid>
 
-        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto"
+        <Grid x:Name="ButtonsPanel" Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto"
               ColumnDefinitions="*,*,*" RowSpacing="8" ColumnSpacing="8">
             <Button Text="Rotate left" CommandParameter="rotate_left" Clicked="OnActionClicked" />
             <Button Grid.Column="1" Text="Hold" CommandParameter="hold" Clicked="OnActionClicked" />

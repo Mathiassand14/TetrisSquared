@@ -19,12 +19,14 @@ internal sealed class GuiConnection : IDisposable
     public Actions Actions { get; } = new();
     public int Width { get; }
     public int Height { get; }
+    public bool Keyboard { get; }
 
-    private GuiConnection(int port, string token, int width, int height)
+    private GuiConnection(int port, string token, int width, int height, bool keyboard)
     {
         this.token = token;
         Width = width;
         Height = height;
+        Keyboard = keyboard;
         using CancellationTokenSource startup = new(TimeSpan.FromSeconds(20));
         bool connected = false;
         try
@@ -59,13 +61,14 @@ internal sealed class GuiConnection : IDisposable
     {
         if (args.Length == 0 || args[0] != "--tetris-port")
             return null;
-        if (args.Length != 8 || args[2] != "--tetris-token" || args[4] != "--width" || args[6] != "--height" ||
+        if ((args.Length != 8 && (args.Length != 9 || args[8] != "--keyboard")) ||
+            args[2] != "--tetris-token" || args[4] != "--width" || args[6] != "--height" ||
             !int.TryParse(args[1], CultureInfo.InvariantCulture, out int port) || port is < 1 or > 65535 ||
             !Guid.TryParseExact(args[3], "N", out _) ||
             !int.TryParse(args[5], CultureInfo.InvariantCulture, out int width) || width <= 0 ||
             !int.TryParse(args[7], CultureInfo.InvariantCulture, out int height) || height <= 0)
-            throw new ArgumentException("Expected --tetris-port PORT --tetris-token TOKEN --width COLUMNS --height ROWS.");
-        return new(port, args[3], width, height);
+            throw new ArgumentException("Expected --tetris-port PORT --tetris-token TOKEN --width COLUMNS --height ROWS [--keyboard].");
+        return new(port, args[3], width, height, args.Length == 9);
     }
 
     private void Queue(GuiAction action)
@@ -89,8 +92,15 @@ internal sealed class GuiConnection : IDisposable
         catch (ObjectDisposedException) when (stop.IsCancellationRequested) { }
         finally
         {
-            Dispose();
-            stop.Dispose();
+            try
+            {
+                await page.Dispatcher.DispatchAsync(page.StopKeyboardInput);
+            }
+            finally
+            {
+                Dispose();
+                stop.Dispose();
+            }
         }
     }
 

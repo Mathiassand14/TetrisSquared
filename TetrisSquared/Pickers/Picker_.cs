@@ -124,13 +124,33 @@ public class Picker_<T>
         }
         return true;
     }
-    public static T[] GetWithRule(Dictionary<string, Tuple<string[], Type>>? instanceRules = null)
+    public static T[] GetWithRule(Dictionary<string, Tuple<string[], Type>>? instanceRules = null, Dictionary<string, Tuple<string[], Type>>? staticRules = null )
     {
-        List<T> result = [];
+        static bool CheckStaticRules(Type t, Dictionary<string, Tuple<string[], Type>>? staticRules)
+        {
+            if (staticRules == null)
+                return true;
+            foreach ((string key, (string[] accepted, Type type)) in staticRules)
+            {
+                string[] values = accepted;
+                Object? staticValue = t.GetProperty(key)?.GetValue(null) ?? null;
+                if (staticValue == null)
+                    return false;
+                if (staticValue.GetType() != type)
+                    return false;
+                if (!values.Contains(Convert.ChangeType(staticValue, type).ToString()))
+                    return false;
+            }
+            return true;
+        }
+    {
+        List<T> result = new();
         foreach (Type t in currentTypes)
         {
+            if (!CheckStaticRules(t, staticRules))
+                continue;
             T? instance = (T?) Activator.CreateInstance(t);
-            if (instance != null && CheckInstanceRules(instance, instanceRules))
+            if (instance != null && CheckInstanceRules(instance, instanceRules) && CheckStaticRules(t, staticRules))
                 result.Add(instance);
         }
         return [.. result];

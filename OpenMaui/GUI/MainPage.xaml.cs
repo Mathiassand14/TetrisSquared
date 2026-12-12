@@ -1,4 +1,8 @@
 using TetrisSquared.UI;
+using Microsoft.Maui.Platform;
+using Microsoft.Maui.Dispatching;
+using Microsoft.Maui.Platform.Linux;
+using IDisplayWindow = Microsoft.Maui.Platform.Linux.Services.IDisplayWindow;
 using Color = System.Drawing.Color;
 
 namespace OpenMaui.GUI;
@@ -6,19 +10,146 @@ namespace OpenMaui.GUI;
 public partial class MainPage : ContentPage
 {
     private readonly BoardDrawable board = new();
+    private readonly Dictionary<Key, (GuiAction Action, long NextRepeat)> heldKeys = new();
+    private readonly IDispatcherTimer? keyRepeatTimer;
+    private SkiaView? keyboardView;
+    private IDisplayWindow? keyboardWindow;
     private int columns;
     private int rows;
     public Actions Actions { get; }
 
     public MainPage() : this(new Actions()) { }
 
-    public MainPage(Actions actions)
+    public MainPage(Actions actions) : this(actions, false) { }
+
+    internal MainPage(Actions actions, bool keyboard)
     {
         ArgumentNullException.ThrowIfNull(actions);
         Actions = actions;
         InitializeComponent();
+        if (keyboard)
+        {
+            PageGrid.Children.Remove(ButtonsPanel);
+            PageGrid.RowDefinitions.RemoveAt(1);
+            PageGrid.RowSpacing = 0;
+            keyRepeatTimer = Dispatcher.CreateTimer();
+            keyRepeatTimer.Interval = TimeSpan.FromMilliseconds(20);
+            keyRepeatTimer.Tick += OnKeyRepeat;
+            BoardView.HandlerChanged += OnBoardHandlerChanged;
+            BoardView.Unloaded += OnKeyboardFocusLost;
+        }
         BoardView.Drawable = board;
         ConfigureBoard(10, 20);
+    }
+
+    private void OnBoardHandlerChanged(object? sender, EventArgs e)
+    {
+        StopKeyboardInput();
+        if (keyboardWindow is not null)
+        {
+            keyboardWindow.FocusLost -= OnKeyboardFocusLost;
+            keyboardWindow = null;
+        }
+        if (keyboardView is not null)
+        {
+            keyboardView.KeyDown -= OnKeyDown;
+            keyboardView.KeyUp -= OnKeyUp;
+            keyboardView.FocusLost -= OnKeyboardFocusLost;
+        }
+        keyboardView = BoardView.Handler?.PlatformView as SkiaView;
+        if (keyboardView is not null)
+        {
+            keyboardView.IsFocusable = true;
+            keyboardView.KeyDown += OnKeyDown;
+            keyboardView.KeyUp += OnKeyUp;
+            keyboardView.FocusLost += OnKeyboardFocusLost;
+            BoardView.SizeChanged -= OnBoardFocusSizeChanged;
+            BoardView.SizeChanged += OnBoardFocusSizeChanged;
+        }
+    }
+
+    internal bool FocusBoard()
+    {
+        bool focused = BoardView.Focus();
+        if (focused && keyboardWindow is null && keyboardView is not null)
+        {
+            // OpenMaui's primary window does not raise MAUI Deactivated.
+            keyboardWindow = LinuxApplication.Current?.WindowContexts
+                .FirstOrDefault(context => ReferenceEquals(context.MauiWindow, Window))?.DisplayWindow;
+            if (keyboardWindow is not null)
+                keyboardWindow.FocusLost += OnKeyboardFocusLost;
+        }
+        return focused;
+    }
+
+    private void OnBoardFocusSizeChanged(object? sender, EventArgs e)
+    {
+        if (FocusBoard())
+            BoardView.SizeChanged -= OnBoardFocusSizeChanged;
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        bool shift = (e.Modifiers & KeyModifiers.Shift) != 0;
+        GuiAction? action = e.Key switch
+        {
+            Key.Space => GuiAction.Drop,
+            Key.Enter or Key.NumPadEnter => GuiAction.Place,
+            Key.C => GuiAction.Hold,
+            Key.P => GuiAction.Pause,
+            Key.Escape => GuiAction.Quit,
+            Key.W or Key.E => GuiAction.RotateRight,
+            Key.Q => GuiAction.RotateLeft,
+            Key.A => GuiAction.Left,
+            Key.S => GuiAction.Down,
+            Key.D => GuiAction.Right,
+            Key.F5 => GuiAction.Save,
+            Key.L => GuiAction.Load,
+            Key.Up => shift ? GuiAction.RotateLeft : GuiAction.RotateRight,
+            Key.Down => shift ? GuiAction.FineDown : GuiAction.Down,
+            Key.Left => shift ? GuiAction.FineLeft : GuiAction.Left,
+            Key.Right => shift ? GuiAction.FineRight : GuiAction.Right,
+            _ => null
+        };
+        if (action is { } mapped)
+        {
+            e.Handled = true;
+            // Ignore native auto-repeat; the dispatcher timer repeats held keys.
+            if (heldKeys.TryAdd(e.Key, (mapped, Environment.TickCount64 + 300)))
+            {
+                GuiActionDispatcher.Trigger(mapped, Actions);
+                keyRepeatTimer?.Start();
+            }
+        }
+    }
+
+    private void OnKeyUp(object? sender, KeyEventArgs e)
+    {
+        if (heldKeys.Remove(e.Key))
+            e.Handled = true;
+        if (heldKeys.Count == 0)
+            keyRepeatTimer?.Stop();
+    }
+
+    private void OnKeyRepeat(object? sender, EventArgs e)
+    {
+        long now = Environment.TickCount64;
+        foreach (Key key in heldKeys.Keys.ToArray())
+        {
+            var held = heldKeys[key];
+            if (now < held.NextRepeat)
+                continue;
+            heldKeys[key] = (held.Action, now + 60);
+            GuiActionDispatcher.Trigger(held.Action, Actions);
+        }
+    }
+
+    private void OnKeyboardFocusLost(object? sender, EventArgs e) => StopKeyboardInput();
+
+    internal void StopKeyboardInput()
+    {
+        keyRepeatTimer?.Stop();
+        heldKeys.Clear();
     }
 
     public void ConfigureBoard(int columns, int rows, float cellSize = 24)
